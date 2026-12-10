@@ -210,11 +210,11 @@
         <p id="modalRoleLabel" class="text-sm font-extrabold text-[#005BB5]">Belum masuk</p>
       </div>
       <form id="supabaseLoginForm" onsubmit="signInSupabase(event)" class="space-y-2.5">
-        <input id="loginEmail" type="email" required autocomplete="username" placeholder="Email akun Supabase" class="w-full px-3.5 py-3 bg-slate-50 border border-blue-100 rounded-xl text-xs">
-        <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Kata sandi" class="w-full px-3.5 py-3 bg-slate-50 border border-blue-100 rounded-xl text-xs">
-        <button type="submit" class="w-full py-3 rounded-2xl bg-[#0077E6] text-white font-bold text-xs">Masuk ke Akun</button>
+        <label for="loginPin" class="block text-xs font-bold text-slate-700">PIN Admin / Pengurus</label>
+        <input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autocomplete="one-time-code" placeholder="Masukkan PIN 6 digit" class="w-full px-3.5 py-3 bg-slate-50 border border-blue-100 rounded-xl text-center text-xl tracking-[0.5em]">
+        <button type="submit" class="w-full py-3 rounded-2xl bg-[#0077E6] text-white font-bold text-xs">Masuk sebagai Pengurus</button>
       </form>
-      <button id="supabaseSignOutBtn" onclick="signOutSupabase()" class="hidden w-full py-3 mt-2 rounded-2xl bg-rose-50 text-rose-700 font-bold text-xs">Keluar dari Akun</button>
+      <button id="supabaseSignOutBtn" onclick="signOutSupabase()" class="hidden w-full py-3 mt-2 rounded-2xl bg-rose-50 text-rose-700 font-bold text-xs">Keluar dari Mode Pengurus</button>
       <button onclick="closeRoleModal()" class="w-full py-2.5 mt-2 rounded-2xl bg-slate-100 text-slate-600 font-semibold text-xs">Tutup</button>
     </div>
   </div>
@@ -256,6 +256,15 @@
           onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
         } };
     let currentUser = null;
+    let pinSessionToken = sessionStorage.getItem('sodikuna_pengurus_token') || null;
+    const ACCESS_FUNCTION_URL = SUPABASE_URL + '/functions/v1/jamaah-access';
+    async function callJamaahAccess(action, payload={}, token=null) {
+      const headers={'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY};
+      if(token) headers['x-jamaah-token']=token;
+      const response=await fetch(ACCESS_FUNCTION_URL,{method:'POST',headers,body:JSON.stringify({action,...payload})});
+      const result=await response.json(); if(!response.ok) throw new Error(result.error||'Permintaan akses gagal'); return result;
+    }
+    
     let currentProfile = null;
     let attendanceRows = [];
     const SECTOR_ORDER = ['Ikhwan','Caringin Lebak','Caringin Pasir','Pojok 1','Pojok 2','Kongsi 1','Kongsi 2','Bobojong','Undrus','BBS / Selaawi'];
@@ -440,20 +449,22 @@
 
     async function signInSupabase(e) {
       e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim();
-      const password = document.getElementById('loginPassword').value;
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) { showToast(error.message || 'Gagal masuk', 'danger'); return; }
-      try { await loadProfile(); await refreshAllData(); closeRoleModal(); navigateTo(currentRoute); showToast('Berhasil masuk ke Supabase'); }
-      catch (err) { showToast('Akun masuk, tetapi profil/data gagal dimuat: ' + err.message, 'danger'); }
+      const pin=document.getElementById('loginPin').value.trim();
+      try {
+        const result=await callJamaahAccess('login',{pin});
+        pinSessionToken=result.token; sessionStorage.setItem('sodikuna_pengurus_token',pinSessionToken);
+        currentUser={id:'pin-session',email:'Pengurus'};
+        currentProfile={full_name:'Pengurus',role:'super_admin'};
+        await refreshAllData(); syncRoleUI(); closeRoleModal(); navigateTo(currentRoute);
+        showToast('Berhasil masuk sebagai Pengurus');
+      } catch(err) { showToast(err.message||'PIN salah, silakan coba lagi','danger'); }
     }
 
     async function signOutSupabase() {
-      const { error } = await supabase.auth.signOut();
-      if (error) { showToast(error.message, 'danger'); return; }
-      currentUser = null; currentProfile = null; state.isAdmin = false;
+      pinSessionToken=null; sessionStorage.removeItem('sodikuna_pengurus_token');
+      currentUser=null; currentProfile=null; state.isAdmin=false;
       await refreshAllData(); syncRoleUI(); closeRoleModal(); navigateTo(currentRoute);
-      showToast('Anda sudah keluar');
+      showToast('Anda sudah keluar dari Mode Pengurus');
     }
 
     async function requireSupabaseUser() {
@@ -462,28 +473,16 @@
     }
 
     async function refreshAllData() {
-      if (!currentUser) {
-        state.jamaah = []; state.agenda = []; state.pengumuman = []; state.laporan = []; window.docsList = [];
-        return;
-      }
-      const canSeeFinance = ['super_admin','ketua','bendahara'].includes(currentProfile?.role);
-      const [j,a,p,f,d,att] = await Promise.all([
-        supabase.from('jamaah').select('id,member_no,name,phone,address,status,sector').order('sector').order('member_no'),
-        supabase.from('agenda').select('id,title,event_date,event_time,location,speaker,description,status,qr_token').order('event_date',{ascending:false}),
-        supabase.from('announcements').select('id,title,body,created_at,image_url,video_url').order('created_at',{ascending:false}),
-        canSeeFinance ? supabase.from('finance').select('id,transaction_date,type,amount,description').order('transaction_date',{ascending:false}) : Promise.resolve({data:[],error:null}),
-        supabase.from('documentation').select('id,agenda_id,title,file_path,notes,created_at,media_url,media_type,description').order('created_at',{ascending:false}),
-        supabase.from('attendance').select('id,agenda_id,jamaah_id,status,note,created_at')
-      ]);
-      for (const x of [j,a,p,f,d,att]) if (x.error) throw x.error;
-      state.jamaah = (j.data||[]).map(x=>({...x,nama:x.name,alamat:x.address||'',hp:x.phone||'',status:(x.status||'aktif').toUpperCase()}));
-      state.agenda = (a.data||[]).map(x=>({...x,judul:x.title,waktu:[x.event_date,x.event_time].filter(Boolean).join(' • '),tempat:x.location||'',pemateri:x.speaker||''}));
-      state.pengumuman = (p.data||[]).map(x=>({...x,judul:x.title,isi:x.body,tanggal:new Date(x.created_at).toLocaleDateString('id-ID'),penting:false}));
-      state.laporan = (f.data||[]).map(x=>({...x,tanggal:x.transaction_date,keterangan:x.description,jenis:x.type==='masuk'?'Masuk':'Keluar',nominal:Number(x.amount)}));
-      window.docsList = (d.data||[]).map(x=>({id:x.id,judul:x.title,tanggal:new Date(x.created_at).toLocaleDateString('id-ID'),deskripsi:x.description||x.notes||'',img:x.media_url||x.file_path||''}));
-      attendanceRows = att.data || [];
-      state.absensiByDate = {};
-      for (const row of attendanceRows) { const ag=state.agenda.find(x=>x.id===row.agenda_id); if(ag?.event_date){ state.absensiByDate[ag.event_date] ||= {}; state.absensiByDate[ag.event_date][row.jamaah_id] = row.status==='hadir'?'Hadir':row.status==='izin'?'Izin':row.status==='sakit'?'Izin':'Alpa'; } }
+      const data=pinSessionToken
+        ? await callJamaahAccess('read',{},pinSessionToken)
+        : await callJamaahAccess('public_read');
+      state.jamaah=(data.jamaah||[]).map(x=>({...x,nama:x.name,alamat:'',hp:'',status:(x.status||'aktif').toUpperCase()}));
+      state.agenda=(data.agenda||[]).map(x=>({...x,judul:x.title,waktu:[x.event_date,x.event_time].filter(Boolean).join(' • '),tempat:x.location||'',pemateri:x.speaker||''}));
+      state.pengumuman=(data.announcements||[]).map(x=>({...x,judul:x.title,isi:x.body,tanggal:new Date(x.created_at).toLocaleDateString('id-ID'),penting:false}));
+      state.laporan=pinSessionToken?(data.finance||[]).map(x=>({...x,tanggal:x.transaction_date,keterangan:x.description,jenis:x.type==='masuk'?'Masuk':'Keluar',nominal:Number(x.amount)})):[];
+      window.docsList=(data.documentation||[]).map(x=>({id:x.id,judul:x.title,tanggal:new Date(x.created_at).toLocaleDateString('id-ID'),deskripsi:x.description||'',img:x.media_url||''}));
+      attendanceRows=pinSessionToken?(data.attendance||[]):[];
+      state.absensiByDate={};
     }
 
     function showToast(msg, type = 'success') {
