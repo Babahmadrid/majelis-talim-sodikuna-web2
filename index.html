@@ -657,20 +657,25 @@
         <section class="rounded-3xl overflow-hidden shadow-lg bg-white border border-[#0077E6]/20">
           <div class="bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] text-white relative flex">
             <div class="flex-1 p-6 pb-5">
-              <!-- Kutipan inspiratif dari API publik -->
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <div class="flex items-center gap-2 text-xs font-extrabold tracking-wide text-sky-100 uppercase">
-                  <i class="fa-solid fa-quote-left text-amber-300 text-base"></i>
-                  <span>Kutipan Hari Ini</span>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-1.5 text-xs font-semibold text-sky-100">
+                  <i class="fa-solid fa-mosque text-amber-300"></i>
+                  <span id="heroPrayerLocationTitle">Jadwal Sholat • Lokasi perangkat</span>
                 </div>
-                <button type="button" onclick="loadAnotherQuote()" class="bg-white/15 hover:bg-white/25 border border-white/25 text-[10px] font-bold px-3 py-1.5 rounded-full shrink-0">
-                  <i class="fa-solid fa-arrows-rotate mr-1"></i> Kutipan lain
+                <button id="refreshPrayerLocationBtn" type="button" onclick="refreshPrayerLocation()" class="bg-white/20 border border-white/25 text-[10px] font-bold px-2.5 py-1.5 rounded-full shrink-0" aria-label="Perbarui lokasi dan jadwal sholat">
+                  <i class="fa-solid fa-location-crosshairs mr-1"></i> Perbarui Lokasi
                 </button>
               </div>
-              <div id="heroQuoteArea" class="min-h-[112px] flex flex-col justify-center">
-                <p id="heroQuoteText" class="text-[17px] leading-relaxed font-semibold text-white">Memuat kutipan inspiratif...</p>
-                <p id="heroQuoteAuthor" class="text-[11px] text-sky-100 mt-3 font-semibold"></p>
+
+              <!-- Highlight Waktu Sholat Berikutnya -->
+              <div id="heroNextPrayerMain" class="my-1">
+                <div class="flex items-baseline gap-2.5">
+                  <span class="text-[36px] font-extrabold tracking-tight leading-tight tabular-nums">--:--</span>
+                  <span class="text-xs font-bold text-amber-300 bg-white/15 px-2.5 py-0.5 rounded-lg">Memuat waktu sholat...</span>
+                </div>
+                <p id="heroPrayerDate" class="text-sm text-sky-100 mt-1">Menghubungkan ke API Jadwal Sholat...</p>
               </div>
+
               <div class="h-px bg-white/20 my-4"></div>
 
               <!-- Baris 5 Waktu Sholat Wajib -->
@@ -753,50 +758,7 @@
       // Fetch Jadwal Sholat Kab. Sukabumi (ID 1221) untuk Hero Card
       document.querySelectorAll('.dashboard-menu-row').forEach(row => { row.scrollLeft = 0; });
       fetchSukabumiPrayerSummary();
-      loadDailyQuote();
     }
-
-    const QUOTE_CACHE_KEY = 'sodikuna_daily_quote_v1';
-    const FALLBACK_QUOTES = [
-      {text:'Sebaik-baik manusia adalah yang paling bermanfaat bagi manusia lainnya.',author:'Hadis riwayat Ahmad'},
-      {text:'Allah tidak membebani seseorang melainkan sesuai dengan kesanggupannya.',author:'QS. Al-Baqarah: 286'},
-      {text:'Barang siapa menempuh jalan untuk mencari ilmu, Allah akan mudahkan baginya jalan menuju surga.',author:'Hadis riwayat Muslim'}
-    ];
-    function showQuote(quote) {
-      const textEl=document.getElementById('heroQuoteText');
-      const authorEl=document.getElementById('heroQuoteAuthor');
-      if(!textEl||!authorEl)return;
-      textEl.textContent='“'+quote.text+'”';
-      authorEl.textContent='— '+(quote.author||'Kutipan inspiratif');
-    }
-    async function loadDailyQuote(force=false) {
-      const textEl=document.getElementById('heroQuoteText');
-      if(!textEl)return;
-      const today=new Date().toISOString().slice(0,10);
-      if(!force) {
-        try {
-          const saved=JSON.parse(localStorage.getItem(QUOTE_CACHE_KEY)||'null');
-          if(saved&&saved.day===today&&saved.quote&&saved.quote.text){showQuote(saved.quote);return;}
-        } catch(e){}
-      }
-      textEl.textContent='Mengambil kutipan inspiratif…';
-      try {
-        const res=await fetch('https://quotes.liupurnomo.com/api/quotes/random?category=pendidikan',{headers:{'Accept':'application/json'}});
-        if(!res.ok)throw new Error('API kutipan merespons '+res.status);
-        const json=await res.json();
-        const data=json&&json.data;
-        if(!data||!data.text)throw new Error('Format kutipan tidak sesuai');
-        const quote={text:data.text,author:data.author||'Sumber kutipan'};
-        showQuote(quote);
-        try{localStorage.setItem(QUOTE_CACHE_KEY,JSON.stringify({day:today,quote}));}catch(e){}
-      } catch(err) {
-        console.warn('API kutipan tidak dapat dimuat:',err);
-        const quote=FALLBACK_QUOTES[Math.floor(Math.random()*FALLBACK_QUOTES.length)];
-        showQuote(quote);
-      }
-    }
-    function loadAnotherQuote(){loadDailyQuote(true);}
-    window.loadAnotherQuote=loadAnotherQuote;
 
     const PRAYER_LOCATION_KEY = 'sodikuna_prayer_location_v1';
     let prayerLocation = null;
@@ -838,21 +800,26 @@
     }
 
     function paintPrayerSummary() {
+      const mainEl=document.getElementById('heroNextPrayerMain');
       const fiveEl=document.getElementById('heroFivePrayers');
-      if(!fiveEl||!apiCache.jadwal)return;
+      if(!mainEl||!fiveEl||!apiCache.jadwal)return;
       const now=new Date(), j=apiCache.jadwal.data;
       const mins=now.getHours()*60+now.getMinutes();
       const items=[{name:'Subuh',time:j.subuh},{name:'Dzuhur',time:j.dzuhur},{name:'Ashar',time:j.ashar},{name:'Maghrib',time:j.maghrib},{name:'Isya',time:j.isya}];
       let next={name:'Subuh (Besok)',time:j.subuh,rawName:'Subuh'};
       for(const item of items){const hm=String(item.time).slice(0,5).split(':').map(Number);if(hm[0]*60+hm[1]>mins){next={name:item.name,time:item.time,rawName:item.name};break;}}
+      mainEl.innerHTML='<div class="flex items-baseline gap-2.5 flex-wrap"><span class="text-[36px] font-extrabold tracking-tight leading-tight tabular-nums">'+String(next.time).slice(0,5)+' <span class="text-sm font-bold text-sky-100">WIB</span></span><span class="text-xs font-extrabold text-[#005BB5] bg-amber-300 px-2.5 py-0.5 rounded-lg">Menuju '+next.name+'</span></div><p class="text-[11px] text-sky-100 mt-1">'+now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' • '+(apiCache.jadwal.locationName||'Lokasi perangkat')+'</p>';
       fiveEl.innerHTML=items.map(item=>'<div class="'+(item.name===next.rawName?'bg-amber-300/25 border border-amber-300/70':'bg-white/15')+' rounded-xl py-1.5 px-1"><p class="text-[10px] text-sky-100">'+item.name+'</p><p class="text-xs font-extrabold mt-0.5 tabular-nums">'+String(item.time).slice(0,5)+'</p></div>').join('');
+      const title=document.getElementById('heroPrayerLocationTitle');
+      if(title) title.textContent='Jadwal Sholat • '+(apiCache.jadwal.locationName||'Lokasi perangkat');
     }
 
     async function fetchSukabumiPrayerSummary(forceLocation=false) {
       if(apiCache.jadwalRequestInFlight) return apiCache.jadwalRequestInFlight;
       const request=(async()=>{
+        const mainEl=document.getElementById('heroNextPrayerMain');
         const fiveEl=document.getElementById('heroFivePrayers');
-        if(!fiveEl)return;
+        if(!mainEl||!fiveEl)return;
         try {
           if(forceLocation||!prayerLocation) {
             try {
@@ -877,7 +844,10 @@
           paintPrayerSummary();
         } catch(err) {
           console.error('Jadwal sholat gagal dimuat:',err);
+          const title=document.getElementById('heroPrayerLocationTitle');
+          if(title) title.textContent='Jadwal Sholat • Lokasi belum tersedia';
           if(!apiCache.jadwal) {
+            mainEl.innerHTML='<div class="text-sm font-bold">Aktifkan izin lokasi untuk melihat jadwal sholat</div><p class="text-[11px] text-sky-100 mt-1">'+err.message+'</p>';
             fiveEl.innerHTML=['Subuh','Dzuhur','Ashar','Maghrib','Isya'].map(n=>'<div class="bg-white/15 rounded-xl py-2 px-1"><p class="text-[10px] text-sky-100">'+n+'</p><p class="text-xs font-bold">--:--</p></div>').join('');
           }
         }
