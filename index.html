@@ -249,18 +249,30 @@
     // =========================================================================
     const SUPABASE_URL = 'https://gqblhjskelfeerfwsjyv.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_TWhcqTwxcHQjB4E2k_k6Og_xVpD-yvL';
-    const supabaseClientAvailable = !!(window.supabase && window.supabase.createClient);
-    // Jangan hentikan seluruh aplikasi jika CDN Supabase gagal dimuat di browser lokal.
-    const supabase = supabaseClientAvailable
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : { auth: {
-          getUser: async () => ({ data: { user: null }, error: null }),
-          signInWithPassword: async () => ({ error: new Error('Pustaka Supabase belum termuat. Periksa koneksi internet lalu muat ulang halaman.') }),
-          signOut: async () => ({ error: null }),
-          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
-        } };
+    let supabaseClientAvailable = false;
+    let supabase;
+    // Inisialisasi layanan eksternal tidak boleh menghentikan seluruh JavaScript aplikasi.
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        supabaseClientAvailable = true;
+      }
+    } catch (initError) {
+      console.error('Supabase gagal diinisialisasi:', initError);
+    }
+    if (!supabase) {
+      supabase = { auth: {
+        getUser: async () => ({ data: { user: null }, error: null }),
+        signInWithPassword: async () => ({ error: new Error('Pustaka Supabase belum termuat. Periksa koneksi internet lalu muat ulang halaman.') }),
+        signOut: async () => ({ error: null }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
+      } };
+    }
     let currentUser = null;
-    let pinSessionToken = sessionStorage.getItem('sodikuna_pengurus_token') || null;
+    // sessionStorage dapat diblokir pada sebagian mode browser; jangan sampai mematikan aplikasi.
+    let pinSessionToken = null;
+    try { pinSessionToken = sessionStorage.getItem('sodikuna_pengurus_token') || null; }
+    catch (storageError) { console.warn('Penyimpanan sesi tidak tersedia:', storageError); }
     const ACCESS_FUNCTION_URL = SUPABASE_URL + '/functions/v1/jamaah-access';
     async function callJamaahAccess(action, payload={}, token=null) {
       const headers={'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY};
@@ -439,6 +451,9 @@
       const m = document.getElementById('roleModal');
       m.classList.add('hidden'); m.classList.remove('flex');
     }
+    // Ekspor eksplisit untuk atribut onclick/onsubmit pada perangkat mobile.
+    window.openRoleModal = openRoleModal;
+    window.closeRoleModal = closeRoleModal;
 
     async function loadProfile() {
       const { data: { user } } = await supabase.auth.getUser();
@@ -575,6 +590,9 @@
 
     // Pastikan handler inline dapat dipanggil dari tombol pada seluruh browser mobile.
     window.navigateTo = navigateTo;
+    window.addEventListener('error', function (event) {
+      console.error('Kesalahan JavaScript WEB2:', event.error || event.message);
+    });
 
     // =========================================================================
     // 4. BERANDA (HERO CARD JADWAL SHOLAT LIVE + IKON ISLAMI KUSTOM)
