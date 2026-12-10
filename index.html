@@ -242,7 +242,7 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabaseClient/supabaseClient-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     // Diagnostik awal: tampilkan error yang mungkin menghentikan script aplikasi.
     (function () {
@@ -492,7 +492,9 @@
       const pin=document.getElementById('loginPin').value.trim();
       try {
         const result=await callJamaahAccess('login',{pin});
-        pinSessionToken=result.token; sessionStorage.setItem('sodikuna_pengurus_token',pinSessionToken);
+        if (!result || !result.token) throw new Error('Server tidak memberikan sesi login. Silakan coba lagi.');
+        pinSessionToken=result.token;
+        try { sessionStorage.setItem('sodikuna_pengurus_token',pinSessionToken); } catch (storageError) { console.warn('Sesi hanya berlaku selama halaman terbuka:', storageError); }
         currentUser={id:'pin-session',email:'Pengurus'};
         currentProfile={full_name:'Pengurus',role:'super_admin'};
         await refreshAllData(); syncRoleUI(); closeRoleModal(); navigateTo(currentRoute);
@@ -501,7 +503,7 @@
     }
 
     async function signOutSupabase() {
-      pinSessionToken=null; sessionStorage.removeItem('sodikuna_pengurus_token');
+      pinSessionToken=null; try { sessionStorage.removeItem('sodikuna_pengurus_token'); } catch (storageError) { console.warn('Penyimpanan sesi tidak tersedia:', storageError); }
       currentUser=null; currentProfile=null; state.isAdmin=false;
       await refreshAllData(); syncRoleUI(); closeRoleModal(); navigateTo(currentRoute);
       showToast('Anda sudah keluar dari Mode Pengurus');
@@ -1357,7 +1359,7 @@
     // 12. MENU: AGENDA KEGIATAN
     // =========================================================================
     function renderAgenda(container) {
-      if (!currentUser) { container.innerHTML = `${subPageHeader('Agenda Kegiatan','Jadwal Majelis')}<div class="bg-white rounded-2xl p-5 text-center text-xs">Silakan masuk melalui akun Supabase untuk melihat agenda.</div>`; return; }
+      
       container.innerHTML = `
         ${subPageHeader("Agenda Kegiatan", "Jadwal Kajian & Acara Majelis Sodikuna")}
 
@@ -1410,7 +1412,7 @@
     // 13. MENU: PENGUMUMAN
     // =========================================================================
     function renderPengumuman(container) {
-      if (!currentUser) { container.innerHTML = `${subPageHeader('Papan Pengumuman','Informasi Majelis')}<div class="bg-white rounded-2xl p-5 text-center text-xs">Silakan masuk melalui akun Supabase untuk melihat pengumuman.</div>`; return; }
+      
       container.innerHTML = `
         ${subPageHeader("Papan Pengumuman", "Informasi & Maklumat Resmi Majelis")}
 
@@ -1658,17 +1660,9 @@
         showToast('Data WEB2 belum termuat: ' + (err.message || 'periksa koneksi'), 'danger');
       }
       syncRoleUI();
-      try {
-        if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.onAuthStateChange === 'function') {
-          supabaseClient.auth.onAuthStateChange(async (_event, session) => {
-            if (!session) { currentUser=null; currentProfile=null; state.isAdmin=false; }
-            else { currentUser=session.user; try { await loadProfile(); await refreshAllData(); } catch(err) { console.error(err); showToast('Data belum dapat diperbarui: ' + err.message, 'danger'); } }
-            syncRoleUI();
-            if (['jamaah','agenda','pengumuman','laporan','dokumentasi','absensi'].includes(currentRoute)) navigateTo(currentRoute);
-            else if (currentRoute === 'beranda') navigateTo('beranda');
-          });
-        }
-      } catch (err) { console.error('Pemantauan sesi gagal:', err); }
+      // Sesi pengurus WEB2 dikelola oleh token PIN Edge Function, bukan Supabase Auth.
+      // Jangan pasang listener Auth karena event INITIAL_SESSION tanpa user dapat
+      // menghapus status login PIN yang baru dipulihkan.
       if (!supabaseClientAvailable) showToast('Mode tampilan aktif. Sambungan Supabase belum tersedia; menu tetap dapat dibuka.', 'danger');
     });
   </script>
