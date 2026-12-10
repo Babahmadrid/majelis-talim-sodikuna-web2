@@ -242,7 +242,7 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabaseClient/supabaseClient-js@2"></script>
   <script>
     // Diagnostik awal: tampilkan error yang mungkin menghentikan script aplikasi.
     (function () {
@@ -271,18 +271,18 @@
     const SUPABASE_URL = 'https://gqblhjskelfeerfwsjyv.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_TWhcqTwxcHQjB4E2k_k6Og_xVpD-yvL';
     let supabaseClientAvailable = false;
-    let supabase;
+    let supabaseClient;
     // Inisialisasi layanan eksternal tidak boleh menghentikan seluruh JavaScript aplikasi.
     try {
       if (window.supabase && typeof window.supabase.createClient === 'function') {
-        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         supabaseClientAvailable = true;
       }
     } catch (initError) {
       console.error('Supabase gagal diinisialisasi:', initError);
     }
-    if (!supabase) {
-      supabase = { auth: {
+    if (!supabaseClient) {
+      supabaseClient = { auth: {
         getUser: async () => ({ data: { user: null }, error: null }),
         signInWithPassword: async () => ({ error: new Error('Pustaka Supabase belum termuat. Periksa koneksi internet lalu muat ulang halaman.') }),
         signOut: async () => ({ error: null }),
@@ -477,10 +477,10 @@
     window.closeRoleModal = closeRoleModal;
 
     async function loadProfile() {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await supabaseClient.auth.getUser();
       currentUser = user || null; currentProfile = null;
       if (currentUser) {
-        const { data, error } = await supabase.from('profiles').select('id,full_name,role,jamaah_id').eq('id', currentUser.id).maybeSingle();
+        const { data, error } = await supabaseClient.from('profiles').select('id,full_name,role,jamaah_id').eq('id', currentUser.id).maybeSingle();
         if (error) throw error;
         currentProfile = data;
       }
@@ -1347,8 +1347,8 @@
       const status = st==='Hadir'?'hadir':st==='Izin'?'izin':'alpa';
       const existing = attendanceRows.find(x=>x.agenda_id===agenda.id && x.jamaah_id===id);
       const result = existing
-        ? await supabase.from('attendance').update({status,recorded_by:currentUser.id}).eq('id',existing.id)
-        : await supabase.from('attendance').insert({agenda_id:agenda.id,jamaah_id:id,status,recorded_by:currentUser.id});
+        ? await supabaseClient.from('attendance').update({status,recorded_by:currentUser.id}).eq('id',existing.id)
+        : await supabaseClient.from('attendance').insert({agenda_id:agenda.id,jamaah_id:id,status,recorded_by:currentUser.id});
       if(result.error){showToast('Gagal menyimpan absensi: '+result.error.message,'danger');return;}
       await refreshAllData(); renderAbsensi(document.getElementById('mainContent'));
     }
@@ -1395,13 +1395,13 @@
 
     async function addAgenda(e) {
       e.preventDefault(); if(!state.isAdmin) return;
-      const {error}=await supabase.from('agenda').insert({title:document.getElementById('agJudul').value.trim(),event_date:new Date().toISOString().slice(0,10),event_time:document.getElementById('agWaktu').value.trim(),location:"Majelis Ta'lim Sodikuna Caringin",speaker:document.getElementById('agPemateri').value.trim(),created_by:currentUser.id});
+      const {error}=await supabaseClient.from('agenda').insert({title:document.getElementById('agJudul').value.trim(),event_date:new Date().toISOString().slice(0,10),event_time:document.getElementById('agWaktu').value.trim(),location:"Majelis Ta'lim Sodikuna Caringin",speaker:document.getElementById('agPemateri').value.trim(),created_by:currentUser.id});
       if(error){showToast('Gagal menyimpan agenda: '+error.message,'danger');return;}
       await refreshAllData(); showToast('Agenda tersimpan di Supabase'); renderAgenda(document.getElementById('mainContent'));
     }
     async function deleteAgenda(id) {
       if(!state.isAdmin||!confirm('Hapus agenda ini?')) return;
-      const {error}=await supabase.from('agenda').delete().eq('id',id);
+      const {error}=await supabaseClient.from('agenda').delete().eq('id',id);
       if(error){showToast('Gagal menghapus agenda: '+error.message,'danger');return;}
       await refreshAllData(); renderAgenda(document.getElementById('mainContent'));
     }
@@ -1452,13 +1452,13 @@
 
     async function addPengumuman(e) {
       e.preventDefault(); if(!state.isAdmin) return;
-      const {error}=await supabase.from('announcements').insert({title:document.getElementById('pgJudul').value.trim(),body:document.getElementById('pgIsi').value.trim(),created_by:currentUser.id});
+      const {error}=await supabaseClient.from('announcements').insert({title:document.getElementById('pgJudul').value.trim(),body:document.getElementById('pgIsi').value.trim(),created_by:currentUser.id});
       if(error){showToast('Gagal menerbitkan: '+error.message,'danger');return;}
       await refreshAllData(); showToast('Pengumuman diterbitkan'); renderPengumuman(document.getElementById('mainContent'));
     }
     async function deletePengumuman(id) {
       if(!state.isAdmin||!confirm('Hapus pengumuman ini?')) return;
-      const {error}=await supabase.from('announcements').delete().eq('id',id);
+      const {error}=await supabaseClient.from('announcements').delete().eq('id',id);
       if(error){showToast('Gagal menghapus: '+error.message,'danger');return;}
       await refreshAllData(); renderPengumuman(document.getElementById('mainContent'));
     }
@@ -1529,13 +1529,13 @@
 
     async function addLaporan(e) {
       e.preventDefault(); if(!['super_admin','ketua','bendahara'].includes(currentProfile?.role)) return showToast('Akses bendahara/ketua diperlukan','danger');
-      const {error}=await supabase.from('finance').insert({transaction_date:new Date().toISOString().slice(0,10),description:document.getElementById('lpKet').value.trim(),type:document.getElementById('lpJenis').value==='Masuk'?'masuk':'keluar',amount:Number(document.getElementById('lpNominal').value),created_by:currentUser.id});
+      const {error}=await supabaseClient.from('finance').insert({transaction_date:new Date().toISOString().slice(0,10),description:document.getElementById('lpKet').value.trim(),type:document.getElementById('lpJenis').value==='Masuk'?'masuk':'keluar',amount:Number(document.getElementById('lpNominal').value),created_by:currentUser.id});
       if(error){showToast('Gagal menyimpan transaksi: '+error.message,'danger');return;}
       await refreshAllData(); showToast('Transaksi tersimpan di Supabase'); renderLaporan(document.getElementById('mainContent'));
     }
     async function deleteLaporan(id) {
       if(!['super_admin','ketua','bendahara'].includes(currentProfile?.role)||!confirm('Hapus transaksi ini?')) return;
-      const {error}=await supabase.from('finance').delete().eq('id',id);
+      const {error}=await supabaseClient.from('finance').delete().eq('id',id);
       if(error){showToast('Gagal menghapus: '+error.message,'danger');return;}
       await refreshAllData(); renderLaporan(document.getElementById('mainContent'));
     }
@@ -1659,8 +1659,8 @@
       }
       syncRoleUI();
       try {
-        if (supabase && supabase.auth && typeof supabase.auth.onAuthStateChange === 'function') {
-          supabase.auth.onAuthStateChange(async (_event, session) => {
+        if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.onAuthStateChange === 'function') {
+          supabaseClient.auth.onAuthStateChange(async (_event, session) => {
             if (!session) { currentUser=null; currentProfile=null; state.isAdmin=false; }
             else { currentUser=session.user; try { await loadProfile(); await refreshAllData(); } catch(err) { console.error(err); showToast('Data belum dapat diperbarui: ' + err.message, 'danger'); } }
             syncRoleUI();
