@@ -119,21 +119,36 @@
          ===================================================================== -->
     <main id="mainContent" class="flex-1 px-4 pt-4 pb-4 space-y-4">
 
-      <!-- Fallback menu: tetap terlihat bila skrip utama/API gagal -->
-      <section class="rounded-3xl bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] text-white p-5 shadow-lg"><p class="text-xs font-bold text-sky-100">MAJELIS TA’LIM SODIKUNA</p><h2 class="text-lg font-extrabold mt-1">Assalamu’alaikum</h2><p class="text-xs mt-1 text-sky-100">Selamat datang di Majelis Ta’lim Sodikuna, Caringin Sukabumi.</p></section>
-      <section class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm"><h2 class="text-xs font-extrabold uppercase tracking-wider text-[#005BB5] mb-4">Menu Navigasi Utama</h2><div class="grid grid-cols-4 gap-y-8 gap-x-3">
-      <button onclick="navigateTo('alquran')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-blue-50 flex items-center justify-center text-2xl">📖</span><span class="text-sm font-bold">Al-Qur’an</span></button>
-      <button onclick="navigateTo('arrahman')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-emerald-50 flex items-center justify-center text-2xl">☪️</span><span class="text-sm font-bold">Q.S Ar-Rahman</span></button>
-      <button onclick="navigateTo('asmaul')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-amber-50 flex items-center justify-center text-2xl">✨</span><span class="text-sm font-bold">Asmaul Husna</span></button>
-      <button onclick="navigateTo('dzikir')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-purple-50 flex items-center justify-center text-2xl">📿</span><span class="text-sm font-bold">Dzikir & Do’a</span></button>
-      <button onclick="navigateTo('jadwal')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-sky-50 flex items-center justify-center text-2xl">🕌</span><span class="text-[11px] font-bold">Jadwal Sholat</span></button>
-      <button onclick="navigateTo('jamaah')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-slate-100 flex items-center justify-center text-2xl">👥</span><span class="text-[11px] font-bold">Data Jamaah</span></button>
-      <button onclick="navigateTo('absensi')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-green-50 flex items-center justify-center text-2xl">📝</span><span class="text-[11px] font-bold">Absensi</span></button>
-      <button onclick="navigateTo('agenda')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-blue-50 flex items-center justify-center text-2xl">📅</span><span class="text-[11px] font-bold">Agenda</span></button>
-      <button onclick="navigateTo('pengumuman')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-rose-50 flex items-center justify-center text-2xl">📢</span><span class="text-[11px] font-bold">Pengumuman</span></button>
-      <button onclick="navigateTo('laporan')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-amber-50 flex items-center justify-center text-2xl">📊</span><span class="text-[11px] font-bold">Laporan</span></button>
-      <button onclick="navigateTo('dokumentasi')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-indigo-50 flex items-center justify-center text-2xl">🖼️</span><span class="text-[11px] font-bold">Dokumentasi</span></button>
-      <button onclick="navigateTo('pengurus')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-cyan-50 flex items-center justify-center text-2xl">🤝</span><span class="text-[11px] font-bold">Pengurus</span></button></div></section><p class="text-center text-[10px] text-slate-400">Memuat aplikasi…</p>
+      <!-- Fallback beranda: kartu jadwal sholat dan dua baris menu swipe -->
+      <section class="rounded-3xl overflow-hidden shadow-lg bg-white border border-[#0077E6]/20">
+        <div class="bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] text-white p-5">
+          <p class="text-xs font-bold text-sky-100">JADWAL SHOLAT • CARINGIN</p>
+          <div class="flex items-baseline gap-2 mt-2"><span class="text-3xl font-extrabold">--:--</span><span class="text-xs font-bold text-amber-300">Memuat waktu sholat...</span></div>
+          <p class="text-xs text-sky-100 mt-1">Kabupaten Sukabumi</p>
+          <div class="grid grid-cols-5 gap-2 mt-4 text-center text-xs"><div class="bg-white/15 rounded-xl py-2">Subuh</div><div class="bg-white/15 rounded-xl py-2">Dzuhur</div><div class="bg-white/15 rounded-xl py-2">Ashar</div><div class="bg-white/15 rounded-xl py-2">Maghrib</div><div class="bg-white/15 rounded-xl py-2">Isya</div></div>
+        </div>
+        <div class="p-3 text-xs font-bold text-[#005BB5]">Waktu Sholat & Imsakiyah — Wilayah Caringin</div>
+      </section>
+      <section class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm space-y-4">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#005BB5]">Menu Navigasi Utama</h2>
+        <div class="flex gap-2.5 overflow-x-auto pb-2" style="scrollbar-width:none">
+          <button onclick="navigateTo('alquran')" class="flex-none w-[68px] flex flex-col items-center gap-1.5"><span class="w-[58px] h-[58px] rounded-2xl bg-blue-50 flex items-center justify-center text-xl">📖</span><span class="text-[10px] font-bold">Al-Qur’an</span></button>
+          <button onclick="navigateTo('arrahman')" class="flex-none w-[68px] flex flex-col items-center gap-1.5"><span class="w-[58px] h-[58px] rounded-2xl bg-emerald-50 flex items-center justify-center text-xl">☪️</span><span class="text-[10px] font-bold">Q.S. Ar-Rahman</span></button>
+          <button onclick="navigateTo('asmaul')" class="flex-none w-[68px] flex flex-col items-center gap-1.5"><span class="w-[58px] h-[58px] rounded-2xl bg-amber-50 flex items-center justify-center text-xl">✨</span><span class="text-[10px] font-bold">Asmaul Husna</span></button>
+          <button onclick="navigateTo('dzikir')" class="flex-none w-[68px] flex flex-col items-center gap-1.5"><span class="w-[58px] h-[58px] rounded-2xl bg-purple-50 flex items-center justify-center text-xl">📿</span><span class="text-[10px] font-bold">Dzikir & Do’a</span></button>
+          <button onclick="navigateTo('jadwal')" class="flex-none w-[68px] flex flex-col items-center gap-1.5"><span class="w-[58px] h-[58px] rounded-2xl bg-sky-50 flex items-center justify-center text-xl">🕌</span><span class="text-[10px] font-bold">Jadwal Sholat</span></button>
+          <button onclick="navigateTo('artikel')" class="flex-none w-[68px] flex flex-col items-center gap-1.5"><span class="w-[58px] h-[58px] rounded-2xl bg-blue-50 flex items-center justify-center text-xl">📰</span><span class="text-[10px] font-bold">Artikel</span></button>
+        </div>
+        <div class="flex gap-2.5 overflow-x-auto pb-2" style="scrollbar-width:none">
+          <button onclick="navigateTo('jamaah')" class="flex-none w-[68px] flex flex-col items-center gap-1.5"><span class="w-[58px] h-[58px] rounded-2xl bg-slate-100 flex items-center justify-center text-xl">👥</span><span class="text-[10px] font-bold">Data Jamaah</span></button>
+          <button onclick="navigateTo('absensi')" class="flex-none w-[68px] flex flex-col items-center gap-1.5"><span class="w-[58px] h-[58px] rounded-2xl bg-green-50 flex items-center justify-center text-xl">📝</span><span class="text-[10px] font-bold">Absensi</span></button>
+          <button onclick="navigateTo('agenda')" class="flex-none w-[68px] flex flex-col items-center gap-1.5"><span class="w-[58px] h-[58px] rounded-2xl bg-blue-50 flex items-center justify-center text-xl">📅</span><span class="text-[10px] font-bold">Agenda</span></button>
+          <button onclick="navigateTo('pengumuman')" class="flex-none w-[68px] flex flex-col items-center gap-1.5"><span class="w-[58px] h-[58px] rounded-2xl bg-rose-50 flex items-center justify-center text-xl">📢</span><span class="text-[10px] font-bold">Pengumuman</span></button>
+          <button onclick="navigateTo('laporan')" class="flex-none w-[68px] flex flex-col items-center gap-1.5"><span class="w-[58px] h-[58px] rounded-2xl bg-amber-50 flex items-center justify-center text-xl">📊</span><span class="text-[10px] font-bold">Laporan</span></button>
+          <button onclick="navigateTo('dokumentasi')" class="flex-none w-[68px] flex flex-col items-center gap-1.5"><span class="w-[58px] h-[58px] rounded-2xl bg-indigo-50 flex items-center justify-center text-xl">🖼️</span><span class="text-[10px] font-bold">Dokumentasi</span></button>
+        </div>
+      </section>
+      <p class="text-center text-[10px] text-slate-400">Memuat aplikasi…</p>
     </main>
 
     <!-- =====================================================================
