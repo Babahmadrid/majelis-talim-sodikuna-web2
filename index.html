@@ -702,36 +702,10 @@
             </div>
           </div>
 
-          <!-- Bagian Footer Putih Menyatu di Bawah Hero Card -->
-          <div class="bg-white px-5 py-4 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-16 h-16 rounded-2xl bg-[#0077E6]/10 border border-[#0077E6]/20 text-[#0077E6] flex items-center justify-center shrink-0">
-                <i class="fa-regular fa-clock text-2xl"></i>
-              </div>
-              <div class="min-w-0">
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">WAKTU SHOLAT & IMSAKIYAH</p>
-                <p class="text-sm font-extrabold text-[#005BB5] truncate">
-                  Caringin Wetan • Kab. Sukabumi
-                </p>
-              </div>
-            </div>
-            <button onclick="navigateTo('jadwal')" class="shrink-0 bg-white hover:bg-[#0077E6]/10 text-[#0077E6] border border-[#0077E6]/30 text-sm font-extrabold px-5 py-3 rounded-2xl shadow-2xs transition">
-              Detail Sholat
-            </button>
-          </div>
         </section>
 
         <!-- 2. KARTU MENU NAVIGASI UTAMA (GRID 4 KOLOM DENGAN IKON SVG ISLAMI) -->
         <section class="bg-white rounded-[2rem] p-5 shadow-sm border border-slate-100">
-          <div class="flex items-center justify-between mb-6 px-1">
-            <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#005BB5]">
-              MENU NAVIGASI UTAMA
-            </h2>
-            <span class="text-xs font-semibold text-slate-400">
-              Caringin Wetan, Sukabumi
-            </span>
-          </div>
-
           <div class="space-y-4">
             ${menuRows.map((row, rowIndex) => `
               <div class="dashboard-menu-row flex justify-start gap-2.5 overflow-x-auto pb-2" aria-label="Baris menu ${rowIndex + 1}">
