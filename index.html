@@ -75,27 +75,27 @@
     <!-- =====================================================================
          TOP HEADER BAR (Biru #0077E6)
          ===================================================================== -->
-    <header class="bg-[#0077E6] px-4 pt-4 pb-3.5 border-b border-[#005BB5] sticky top-0 z-20 text-white shadow-sm">
-      <div class="flex items-start justify-between gap-2">
-        <!-- Kiri: Logo Kubah Masjid & Bulan Sabit Kustom dalam Kotak Membulat -->
-        <div class="flex items-center gap-3 min-w-0">
-          <button type="button" onclick="navigateTo('beranda')" aria-label="Beranda Majelis Ta'lim Sodikuna" class="cursor-pointer w-16 h-16 rounded-full bg-white border-2 border-white/80 shadow-md flex items-center justify-center shrink-0 overflow-hidden group">
-            <img src="logo-yayasan-sodikuna.png" alt="Logo Yayasan Sodikuna" class="w-full h-full object-contain group-hover:scale-105 transition-transform" />
+    <header class="sticky top-0 z-20 text-white shadow-[0_8px_24px_rgba(0,65,140,0.18)]">
+      <div class="relative overflow-hidden bg-gradient-to-r from-[#004F9F] via-[#087CE0] to-[#1598F4] px-4 py-4">
+        <div class="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full border border-white/10"></div>
+        <div class="pointer-events-none absolute -right-2 -bottom-20 h-44 w-44 rounded-full bg-white/5"></div>
+        <div class="relative flex items-center gap-3.5">
+          <button type="button" onclick="navigateTo('beranda')" aria-label="Beranda Majelis Ta'lim Sodikuna" class="w-[66px] h-[66px] rounded-[22px] bg-white p-1 shadow-[0_5px_15px_rgba(0,35,90,0.25)] flex items-center justify-center shrink-0 overflow-hidden">
+            <img src="logo-yayasan-sodikuna.png" alt="Logo Yayasan Sodikuna" class="w-full h-full object-contain" />
           </button>
-          <div class="min-w-0">
-            <h1 class="font-extrabold text-[15px] text-white tracking-tight truncate leading-tight">
-              MAJELIS TA'LIM SODIKUNA
+          <div class="min-w-0 flex-1">
+            <p class="text-[9px] font-bold tracking-[0.22em] text-sky-100/90 uppercase mb-1">Yayasan Sodikuna</p>
+            <h1 class="font-extrabold text-[16px] text-white tracking-tight truncate leading-tight">
+              MAJELIS TA’LIM SODIKUNA
             </h1>
-            <p class="text-[11px] text-sky-100 font-medium truncate mt-0.5">
-              Caringin • Kab. Sukabumi
-            </p>
+            <div class="flex items-center gap-1.5 mt-1.5 text-[11px] text-white/85 font-medium">
+              <i class="fa-solid fa-location-dot text-[10px] text-amber-300"></i>
+              <span class="truncate">Caringin • Kab. Sukabumi</span>
+            </div>
           </div>
         </div>
-        <button type="button" onclick="openRoleModal()" class="shrink-0 flex flex-col items-center justify-center rounded-xl bg-amber-400 hover:bg-amber-300 text-[#12345a] px-3 py-2 shadow-sm" aria-label="Login Admin atau Pengurus">
-          <span class="text-[10px] font-bold">AKSES</span>
-          <span class="text-xs font-extrabold">Pengurus</span>
-        </button>
       </div>
+      <div class="h-[3px] bg-gradient-to-r from-[#37C7FF] via-[#FFFFFF] to-[#FFC94A]"></div>
     </header>
 
     <!-- =====================================================================
