@@ -27,9 +27,16 @@
   </script>
 
   <style>
+    html {
+      min-height: 100%;
+      background: linear-gradient(145deg, #dff1ff 0%, #edf7ff 48%, #d8ebff 100%);
+      background-attachment: fixed;
+    }
     body {
+      min-height: 100vh;
       font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #e9eff7;
+      background: linear-gradient(145deg, #dff1ff 0%, #edf7ff 48%, #d8ebff 100%);
+      background-attachment: fixed;
     }
     .font-arab {
       font-family: 'Amiri', serif;
@@ -70,7 +77,7 @@
   <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-full max-w-sm px-4"></div>
 
   <!-- Mobile-First App Shell Container -->
-  <div class="max-w-md mx-auto min-h-screen bg-[#f4f7fb] shadow-2xl relative flex flex-col pb-24 border-x border-blue-100/80">
+  <div class="max-w-md mx-auto min-h-screen bg-gradient-to-b from-[#e8f5ff] via-[#f2f8ff] to-[#deefff] shadow-2xl relative flex flex-col pb-24 border-x border-blue-100/80">
 
     <!-- =====================================================================
          TOP HEADER BAR (Biru #0077E6)
