@@ -570,6 +570,9 @@
       }
     }
 
+    // Pastikan handler inline dapat dipanggil dari tombol pada seluruh browser mobile.
+    window.navigateTo = navigateTo;
+
     // =========================================================================
     // 4. BERANDA (HERO CARD JADWAL SHOLAT LIVE + IKON ISLAMI KUSTOM)
     // =========================================================================
@@ -687,9 +690,9 @@
 
           <div class="space-y-4">
             ${menuRows.map((row, rowIndex) => `
-              <div class="dashboard-menu-row flex gap-2.5 overflow-x-auto pb-2" aria-label="Baris menu ${rowIndex + 1}">
+              <div class="dashboard-menu-row flex justify-start gap-2.5 overflow-x-auto pb-2" aria-label="Baris menu ${rowIndex + 1}">
                 ${row.map(item => `
-                  <button onclick="navigateTo('${item.id}')" class="flex-none w-[68px] flex flex-col items-center text-center group focus:outline-none">
+                  <button onclick="navigateTo('${item.id}')" class="flex-none min-w-[68px] w-[68px] flex flex-col items-center text-center group focus:outline-none">
                     <div class="relative w-[58px] h-[58px] rounded-2xl ${item.bg} flex items-center justify-center shadow-sm group-hover:scale-105 group-active:scale-95 transition-transform">
                       <span class="dashboard-menu-icon">${item.svg}</span>
                       ${item.locked ? `
@@ -728,6 +731,7 @@
       `;
 
       // Fetch Jadwal Sholat Kab. Sukabumi (ID 1221) untuk Hero Card
+      document.querySelectorAll('.dashboard-menu-row').forEach(row => { row.scrollLeft = 0; });
       fetchSukabumiPrayerSummary();
     }
 
@@ -745,25 +749,14 @@
           // Caringin Wetan memakai jadwal Kabupaten Sukabumi karena API tidak menyediakan data tingkat desa.
           let cityId = apiCache.sukabumiCityId;
           if (!cityId) {
-            const cityRes = await fetch('https://api.myquran.com/v3/sholat/kabkota/find/sukabumi');
-            if (!cityRes.ok) throw new Error('Daftar wilayah sholat tidak tersedia');
-            const cityJson = await cityRes.json();
-            const cities = Array.isArray(cityJson.data) ? cityJson.data : [];
-            const city = cities.find(x => JSON.stringify(x).toUpperCase().includes('KAB. SUKABUMI') || JSON.stringify(x).toUpperCase().includes('KABUPATEN SUKABUMI'));
-            cityId = city && (city.id || city.ID);
-            if (!cityId) throw new Error('Kabupaten Sukabumi tidak ditemukan pada API jadwal');
-            apiCache.sukabumiCityId = cityId;
-          }
-          const prayerRes = await fetch(`https://api.myquran.com/v3/sholat/jadwal/${encodeURIComponent(cityId)}/today?tz=Asia%2FJakarta`);
-          if (!prayerRes.ok) throw new Error('Jadwal sholat belum tersedia');
+            // Kembali ke endpoint v2 yang sebelumnya sudah dipakai aplikasi dan memakai ID wilayah Sukabumi 1221.
+          const prayerRes = await fetch(`https://api.myquran.com/v2/sholat/jadwal/1221/${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')}`, { signal: AbortSignal.timeout(10000) });
+          if (!prayerRes.ok) throw new Error('Jadwal sholat Kabupaten Sukabumi tidak tersedia');
           const prayerJson = await prayerRes.json();
           const data = prayerJson.data || {};
-          const raw = data.jadwal || {};
-          const day = raw[dateKey] || raw;
-          if (!prayerJson.status || !day.subuh || !day.dzuhur || !day.ashar || !day.maghrib || !day.isya) {
-            throw new Error('Format jadwal sholat tidak lengkap');
-          }
-          j = { ...day, tanggal: data.tanggal || now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) };
+          const day = data.jadwal || {};
+          if (!prayerJson.status || !day.subuh || !day.dzuhur || !day.ashar || !day.maghrib || !day.isya) throw new Error('Format jadwal sholat tidak lengkap');
+          j = { ...day, tanggal: day.tanggal || now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) };
           apiCache.jadwal = { key:dateKey, data:j };
         } else {
           j = apiCache.jadwal.data;
