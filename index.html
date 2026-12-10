@@ -476,7 +476,7 @@
       const data=pinSessionToken
         ? await callJamaahAccess('read',{},pinSessionToken)
         : await callJamaahAccess('public_read');
-      state.jamaah=(data.jamaah||[]).map(x=>({...x,nama:x.name,alamat:'',hp:'',status:(x.status||'aktif').toUpperCase()}));
+      state.jamaah=(data.jamaah||[]).map(x=>({...x,nama:x.name,alamat:x.address||'',hp:x.phone||'',status:(x.status||'aktif').toUpperCase()}));
       state.agenda=(data.agenda||[]).map(x=>({...x,judul:x.title,waktu:[x.event_date,x.event_time].filter(Boolean).join(' • '),tempat:x.location||'',pemateri:x.speaker||''}));
       state.pengumuman=(data.announcements||[]).map(x=>({...x,judul:x.title,isi:x.body,tanggal:new Date(x.created_at).toLocaleDateString('id-ID'),penting:false}));
       state.laporan=pinSessionToken?(data.finance||[]).map(x=>({...x,tanggal:x.transaction_date,keterangan:x.description,jenis:x.type==='masuk'?'Masuk':'Keluar',nominal:Number(x.amount)})):[];
@@ -1199,7 +1199,7 @@
         <div class="bg-white rounded-2xl p-3 border border-blue-100"><input type="text" value="${jamaahFilter}" onkeyup="searchJamaah(this.value)" placeholder="Cari nama, nomor, alamat, atau sektor..." class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"></div>
         ${state.isAdmin ? `<div class="bg-white rounded-3xl p-4 border border-blue-100"><h3 class="font-extrabold text-xs text-[#0f2952] mb-2.5">Tambah Jamaah Baru</h3><form onsubmit="addJamaah(event)" class="space-y-2.5"><input id="jNama" required placeholder="Nama lengkap" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><div class="grid grid-cols-2 gap-2"><input id="jAlamat" placeholder="Alamat" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><input id="jHp" placeholder="No. WhatsApp" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"></div><select id="jSector" required class="w-full px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">${SECTOR_ORDER.map(x=>`<option value="${x}">${x}</option>`).join('')}</select><select id="jStatus" class="w-full px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select><button class="w-full bg-blue-700 text-white font-bold text-xs rounded-xl py-2.5">Simpan ke Supabase</button></form></div>`:''}
         <div class="flex items-center justify-between text-xs text-slate-500 px-1"><span>Data dikelompokkan sesuai sektor database</span><span>${filtered.length} data</span></div>
-        ${groups.map(g=>`<section class="space-y-2"><div class="flex items-center justify-between px-1"><h3 class="font-extrabold text-sm text-[#005BB5]">${g.sector}</h3><span class="text-[11px] font-bold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full">${g.items.length} jamaah</span></div><div class="space-y-2">${g.items.map(j=>`<div class="bg-white rounded-2xl p-3.5 border border-blue-100 flex items-center justify-between gap-2"><div class="min-w-0"><div class="flex items-center gap-2"><span class="text-[10px] font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">${j.member_no||'—'}</span><h4 class="font-bold text-sm text-[#0f2952] truncate">${j.nama}</h4></div><p class="text-[11px] text-slate-500 mt-1">${j.alamat||'Alamat belum diisi'}</p><p class="text-[11px] text-slate-400">${j.hp||''}</p></div><div class="flex flex-col items-end gap-1"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status==='AKTIF'?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}">${j.status}</span><button onclick="printJamaahCard('${j.id}')" class="text-[10px] text-blue-700 font-bold"><i class="fa-solid fa-id-card mr-1"></i>QR & Kartu</button>${state.isAdmin?`<button onclick="removeJamaah('${j.id}')" class="text-[10px] text-rose-600 font-semibold">Hapus</button>`:''}</div></div>`).join('')}</div></section>`).join('')}
+        ${groups.map(g=>`<section class="space-y-2"><div class="flex items-center justify-between px-1"><h3 class="font-extrabold text-sm text-[#005BB5]">${g.sector}</h3><span class="text-[11px] font-bold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full">${g.items.length} jamaah</span></div><div class="space-y-2">${g.items.map(j=>`<div class="bg-white rounded-2xl p-3.5 border border-blue-100 flex items-center justify-between gap-2"><div class="min-w-0"><div class="flex items-center gap-2"><span class="text-[10px] font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">${j.member_no||'—'}</span><h4 class="font-bold text-sm text-[#0f2952] truncate">${j.nama}</h4></div><p class="text-[11px] text-slate-500 mt-1">${j.alamat||'Alamat belum diisi'}</p><p class="text-[11px] text-slate-400">${j.hp||''}</p></div><div class="flex flex-col items-end gap-1"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status==='AKTIF'?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}">${j.status}</span>${state.isAdmin?`<button onclick="editJamaah('${j.id}')" class="text-[10px] text-amber-700 font-bold">Edit</button>`:''}<button onclick="printJamaahCard('${j.id}')" class="text-[10px] text-blue-700 font-bold"><i class="fa-solid fa-id-card mr-1"></i>QR & Kartu</button>${state.isAdmin?`<button onclick="removeJamaah('${j.id}')" class="text-[10px] text-rose-600 font-semibold">Hapus</button>`:''}</div></div>`).join('')}</div></section>`).join('')}
         ${!groups.length?'<div class="bg-white rounded-2xl p-5 text-center text-xs text-slate-500">Tidak ada data yang cocok.</div>':''}`;
     }
 
@@ -1223,18 +1223,24 @@
       w.document.close();
     }
     function searchJamaah(val){jamaahFilter=val;renderDataJamaah(document.getElementById('mainContent'));}
+    async function editJamaah(id){
+      if(!state.isAdmin)return showToast('Akses pengurus diperlukan','danger');
+      const j=state.jamaah.find(x=>String(x.id)===String(id));if(!j)return;
+      const name=prompt('Nama jamaah:',j.nama);if(name===null)return;
+      const address=prompt('Alamat:',j.alamat||'');if(address===null)return;
+      const phone=prompt('Nomor WhatsApp:',j.hp||'');if(phone===null)return;
+      const sector=prompt('Sektor (pilih persis):\n'+SECTOR_ORDER.join('\n'),j.sector||SECTOR_ORDER[0]);if(sector===null)return;
+      const status=prompt('Status: aktif / nonaktif',String(j.status||'AKTIF').toLowerCase());if(status===null)return;
+      try{await callJamaahAccess('jamaah_mutate',{operation:'update',data:{id:j.id,name,address,phone,sector,status}},pinSessionToken);await refreshAllData();showToast('Data jamaah berhasil diperbarui');renderDataJamaah(document.getElementById('mainContent'));}catch(err){showToast('Gagal memperbarui: '+err.message,'danger');}
+    }
     async function addJamaah(e){
-      e.preventDefault(); if(!state.isAdmin) return showToast('Akses pengurus diperlukan','danger');
-      const payload={member_no:'MT-'+Date.now().toString().slice(-9),name:document.getElementById('jNama').value.trim(),address:document.getElementById('jAlamat').value.trim()||null,phone:document.getElementById('jHp').value.trim()||null,sector:document.getElementById('jSector').value,status:document.getElementById('jStatus').value,created_by:currentUser.id};
-      const {error}=await supabase.from('jamaah').insert(payload);
-      if(error){showToast('Gagal menyimpan: '+error.message,'danger');return;}
-      await refreshAllData(); showToast('Data jamaah tersimpan di Supabase'); renderDataJamaah(document.getElementById('mainContent'));
+      e.preventDefault();if(!state.isAdmin)return showToast('Akses pengurus diperlukan','danger');
+      const payload={name:document.getElementById('jNama').value.trim(),address:document.getElementById('jAlamat').value.trim(),phone:document.getElementById('jHp').value.trim(),sector:document.getElementById('jSector').value,status:document.getElementById('jStatus').value};
+      try{await callJamaahAccess('jamaah_mutate',{operation:'create',data:payload},pinSessionToken);await refreshAllData();showToast('Data jamaah tersimpan di Supabase');renderDataJamaah(document.getElementById('mainContent'));}catch(err){showToast('Gagal menyimpan: '+err.message,'danger');}
     }
     async function removeJamaah(id){
-      if(!state.isAdmin||!confirm('Hapus data jamaah ini dari database?')) return;
-      const {error}=await supabase.from('jamaah').delete().eq('id',id);
-      if(error){showToast('Gagal menghapus: '+error.message,'danger');return;}
-      await refreshAllData(); showToast('Data jamaah dihapus'); renderDataJamaah(document.getElementById('mainContent'));
+      if(!state.isAdmin||!confirm('Hapus data jamaah ini dari database?'))return;
+      try{await callJamaahAccess('jamaah_mutate',{operation:'delete',id},pinSessionToken);await refreshAllData();showToast('Data jamaah dihapus');renderDataJamaah(document.getElementById('mainContent'));}catch(err){showToast('Gagal menghapus: '+err.message,'danger');}
     }
 
     // =========================================================================
