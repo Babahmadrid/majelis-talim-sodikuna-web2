@@ -102,7 +102,7 @@
       <!-- Fallback beranda: kartu jadwal sholat dan dua baris menu swipe -->
       <section class="rounded-3xl overflow-hidden shadow-lg bg-white border border-[#0077E6]/20">
         <div class="bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] text-white p-5">
-          <p class="text-xs font-bold text-sky-100">JADWAL SHOLAT • CARINGIN</p>
+          <p class="text-xs font-bold text-sky-100">JADWAL SHOLAT • CARINGIN WETAN</p>
           <div class="flex items-baseline gap-2 mt-2"><span class="text-3xl font-extrabold">--:--</span><span class="text-xs font-bold text-amber-300">Memuat waktu sholat...</span></div>
           <p class="text-xs text-sky-100 mt-1">Kabupaten Sukabumi</p>
           <div class="grid grid-cols-5 gap-2 mt-4 text-center text-xs"><div class="bg-white/15 rounded-xl py-2">Subuh</div><div class="bg-white/15 rounded-xl py-2">Dzuhur</div><div class="bg-white/15 rounded-xl py-2">Ashar</div><div class="bg-white/15 rounded-xl py-2">Maghrib</div><div class="bg-white/15 rounded-xl py-2">Isya</div></div>
@@ -609,7 +609,7 @@
                   <span>Jadwal Sholat • Caringin Wetan</span>
                 </div>
                 <span class="bg-white/20 backdrop-blur-xs border border-white/25 text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0">
-                  Caringin
+                  Caringin Wetan
                 </span>
               </div>
 
@@ -736,77 +736,67 @@
       const fiveEl = document.getElementById('heroFivePrayers');
       if (!mainEl || !fiveEl) return;
 
-      const fallbackJadwal = {
-        tanggal: new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-        imsak: "04:08",
-        subuh: "04:18",
-        dzuhur: "11:55",
-        ashar: "15:18",
-        maghrib: "18:04",
-        isya: "19:18"
-      };
-
-      let j = fallbackJadwal;
-
-      try {
-        const now = new Date();
-        const yyyy = now.getFullYear();
-        const mm = String(now.getMonth() + 1).padStart(2, '0');
-        const dd = String(now.getDate()).padStart(2, '0');
-        const key = `${yyyy}-${mm}-${dd}`;
-
-        if (!apiCache.jadwal || apiCache.jadwal.key !== key) {
-          const res = await fetch(`https://api.myquran.com/v2/sholat/jadwal/1221/${yyyy}/${mm}/${dd}`);
-          const json = await res.json();
-          if (json && json.status) {
-            apiCache.jadwal = { key, data: json.data };
-          }
-        }
-
-        if (apiCache.jadwal) {
-          j = apiCache.jadwal.data.jadwal;
-        }
-      } catch (e) {}
-
-      // Tentukan waktu sholat berikutnya berdasarkan jam perangkat saat ini
       const now = new Date();
-      const nowMinutes = now.getHours() * 60 + now.getMinutes();
-      const schedule = [
-        { name: 'Subuh', time: j.subuh },
-        { name: 'Dzuhur', time: j.dzuhur },
-        { name: 'Ashar', time: j.ashar },
-        { name: 'Maghrib', time: j.maghrib },
-        { name: 'Isya', time: j.isya }
-      ];
-
-      let nextPrayer = { name: 'Subuh (Besok)', time: j.subuh, rawName: 'Subuh' };
-      for (const item of schedule) {
-        const [hh, mm] = item.time.split(':').map(Number);
-        if (hh * 60 + mm > nowMinutes) {
-          nextPrayer = { name: item.name, time: item.time, rawName: item.name };
-          break;
+      const dateKey = now.toISOString().slice(0,10);
+      let j = null;
+      try {
+        if (!apiCache.jadwal || apiCache.jadwal.key !== dateKey) {
+          // myQuran v3 menyediakan jadwal resmi per kabupaten/kota (sumber Bimas Islam Kemenag).
+          // Caringin Wetan memakai jadwal Kabupaten Sukabumi karena API tidak menyediakan data tingkat desa.
+          let cityId = apiCache.sukabumiCityId;
+          if (!cityId) {
+            const cityRes = await fetch('https://api.myquran.com/v3/sholat/kabkota/find/sukabumi');
+            if (!cityRes.ok) throw new Error('Daftar wilayah sholat tidak tersedia');
+            const cityJson = await cityRes.json();
+            const cities = Array.isArray(cityJson.data) ? cityJson.data : [];
+            const city = cities.find(x => JSON.stringify(x).toUpperCase().includes('KAB. SUKABUMI') || JSON.stringify(x).toUpperCase().includes('KABUPATEN SUKABUMI'));
+            cityId = city && (city.id || city.ID);
+            if (!cityId) throw new Error('Kabupaten Sukabumi tidak ditemukan pada API jadwal');
+            apiCache.sukabumiCityId = cityId;
+          }
+          const prayerRes = await fetch(`https://api.myquran.com/v3/sholat/jadwal/${encodeURIComponent(cityId)}/today?tz=Asia%2FJakarta`);
+          if (!prayerRes.ok) throw new Error('Jadwal sholat belum tersedia');
+          const prayerJson = await prayerRes.json();
+          const data = prayerJson.data || {};
+          const raw = data.jadwal || {};
+          const day = raw[dateKey] || raw;
+          if (!prayerJson.status || !day.subuh || !day.dzuhur || !day.ashar || !day.maghrib || !day.isya) {
+            throw new Error('Format jadwal sholat tidak lengkap');
+          }
+          j = { ...day, tanggal: data.tanggal || now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) };
+          apiCache.jadwal = { key:dateKey, data:j };
+        } else {
+          j = apiCache.jadwal.data;
         }
+      } catch (err) {
+        console.warn('Jadwal Caringin Wetan menggunakan fallback sementara:',err);
+        mainEl.innerHTML = '<div class="flex flex-col gap-1"><span class="text-xl font-extrabold">Jadwal belum tersedia</span><span class="text-[11px] text-sky-100">Periksa koneksi API jadwal sholat.</span></div>';
+        fiveEl.innerHTML = ['Subuh','Dzuhur','Ashar','Maghrib','Isya'].map(n=>`<div class="bg-white/15 rounded-xl py-2 px-1"><p class="text-[10px] text-sky-100">${n}</p><p class="text-xs font-bold">--:--</p></div>`).join('');
+        return;
       }
 
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const schedule = [
+        { name:'Subuh', time:j.subuh }, { name:'Dzuhur', time:j.dzuhur },
+        { name:'Ashar', time:j.ashar }, { name:'Maghrib', time:j.maghrib },
+        { name:'Isya', time:j.isya }
+      ];
+      let nextPrayer = { name:'Subuh (Besok)', time:j.subuh, rawName:'Subuh' };
+      for (const item of schedule) {
+        const [hh,mm] = String(item.time).slice(0,5).split(':').map(Number);
+        if (hh*60+mm > nowMinutes) { nextPrayer={name:item.name,time:item.time,rawName:item.name}; break; }
+      }
       mainEl.innerHTML = `
         <div class="flex items-baseline gap-2.5 flex-wrap">
           <span class="text-[36px] font-extrabold tracking-tight leading-tight tabular-nums">${nextPrayer.time} <span class="text-sm font-bold text-sky-100">WIB</span></span>
-          <span class="text-xs font-extrabold text-[#005BB5] bg-amber-300 px-2.5 py-0.5 rounded-lg shadow-2xs">
-            Menuju ${nextPrayer.name}
-          </span>
+          <span class="text-xs font-extrabold text-[#005BB5] bg-amber-300 px-2.5 py-0.5 rounded-lg shadow-2xs">Menuju ${nextPrayer.name}</span>
         </div>
-        <p class="text-[11px] text-sky-100 mt-1">${j.tanggal} • Imsak ${j.imsak}</p>
-      `;
-
-      fiveEl.innerHTML = schedule.map(s => {
-        const isNext = s.name === nextPrayer.rawName;
-        return `
-          <div class="${isNext ? 'bg-amber-300/25 border border-amber-300/70' : 'bg-white/15'} rounded-xl py-1.5 px-1 transition">
-            <p class="text-[10px] ${isNext ? 'text-amber-200 font-bold' : 'text-sky-100'}">${s.name}</p>
-            <p class="text-xs font-extrabold mt-0.5 tabular-nums ${isNext ? 'text-white' : ''}">${s.time}</p>
-          </div>
-        `;
-      }).join('');
+        <p class="text-[11px] text-sky-100 mt-1">${j.tanggal} • Caringin Wetan, Kab. Sukabumi</p>`;
+      fiveEl.innerHTML = schedule.map(p => `
+        <div class="${p.name===nextPrayer.rawName?'bg-amber-300/25 border border-amber-300/70':'bg-white/15'} rounded-xl py-1.5 px-1 transition">
+          <p class="text-[10px] ${p.name===nextPrayer.rawName?'text-amber-200 font-bold':'text-sky-100'}">${p.name}</p>
+          <p class="text-xs font-extrabold mt-0.5 tabular-nums">${p.time}</p>
+        </div>`).join('');
     }
 
     function renderArtikel(container) {
