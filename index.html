@@ -754,12 +754,12 @@
     }
 
     async function fetchSukabumiPrayerSummary() {
-      const mainEl=document.getElementById('heroNextPrayerMain');
-      const fiveEl=document.getElementById('heroFivePrayers');
-      if(!mainEl||!fiveEl)return;
+      // renderBeranda dapat terpanggil dua kali saat halaman pertama dibuka.
+      // Gunakan satu permintaan saja agar tampilan jadwal tidak berkedip.
+      if (apiCache.jadwalRequestInFlight) return;
+      apiCache.jadwalRequestInFlight = true;
       const now=new Date();
       const dateKey=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-      mainEl.innerHTML='<div class="text-sm font-bold">Mengambil jadwal sholat Kabupaten Sukabumi…</div>';
       try {
         if(!apiCache.jadwal||apiCache.jadwal.key!==dateKey){
           let cityId=apiCache.sukabumiCityId;
@@ -782,6 +782,9 @@
           if(!json.status||!day.subuh||!day.dzuhur||!day.ashar||!day.maghrib||!day.isya)throw new Error(json.message||'Format jadwal tidak lengkap');
           apiCache.jadwal={key:dateKey,data:day};
         }
+        const mainEl=document.getElementById('heroNextPrayerMain');
+        const fiveEl=document.getElementById('heroFivePrayers');
+        if (!mainEl || !fiveEl) return;
         const j=apiCache.jadwal.data;
         const mins=now.getHours()*60+now.getMinutes();
         const items=[{name:'Subuh',time:j.subuh},{name:'Dzuhur',time:j.dzuhur},{name:'Ashar',time:j.ashar},{name:'Maghrib',time:j.maghrib},{name:'Isya',time:j.isya}];
@@ -791,8 +794,14 @@
         fiveEl.innerHTML=items.map(item=>'<div class="'+(item.name===next.rawName?'bg-amber-300/25 border border-amber-300/70':'bg-white/15')+' rounded-xl py-1.5 px-1"><p class="text-[10px] text-sky-100">'+item.name+'</p><p class="text-xs font-extrabold mt-0.5 tabular-nums">'+item.time+'</p></div>').join('');
       }catch(err){
         console.error('Jadwal sholat gagal dimuat:',err);
-        mainEl.innerHTML='<div class="text-sm font-bold">Jadwal sholat belum dapat dimuat</div><p class="text-[11px] text-sky-100 mt-1">Silakan coba lagi beberapa saat.</p>';
-        fiveEl.innerHTML=['Subuh','Dzuhur','Ashar','Maghrib','Isya'].map(n=>'<div class="bg-white/15 rounded-xl py-2 px-1"><p class="text-[10px] text-sky-100">'+n+'</p><p class="text-xs font-bold">--:--</p></div>').join('');
+        const mainEl=document.getElementById('heroNextPrayerMain');
+        const fiveEl=document.getElementById('heroFivePrayers');
+        if (mainEl && fiveEl) {
+          mainEl.innerHTML='<div class="text-sm font-bold">Jadwal sholat belum dapat dimuat</div><p class="text-[11px] text-sky-100 mt-1">Silakan coba lagi beberapa saat.</p>';
+          fiveEl.innerHTML=['Subuh','Dzuhur','Ashar','Maghrib','Isya'].map(n=>'<div class="bg-white/15 rounded-xl py-2 px-1"><p class="text-[10px] text-sky-100">'+n+'</p><p class="text-xs font-bold">--:--</p></div>').join('');
+        }
+      } finally {
+        apiCache.jadwalRequestInFlight = false;
       }
     }
 
