@@ -47,6 +47,10 @@
       background: #cbd5e1;
       border-radius: 9999px;
     }
+    .dashboard-menu-row { scrollbar-width:none; -ms-overflow-style:none; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; }
+    .dashboard-menu-row::-webkit-scrollbar { display:none; }
+    .dashboard-menu-row > button { scroll-snap-align:start; }
+    .dashboard-menu-icon svg { width:29px; height:29px; }
     /* Strip aksen 4 warna di sisi kanan Hero Card seperti referensi */
     .hero-right-stripes {
       display: flex;
@@ -393,7 +397,8 @@
         <rect x="6" y="6.5" width="20" height="19" rx="3.5" fill="#E0E7FF" stroke="#4338CA" stroke-width="1.7"/>
         <path d="M11 25.5V17.5C11 14 13.5 12 16 10.8C18.5 12 21 14 21 17.5V25.5" fill="#FFFFFF" stroke="#4338CA" stroke-width="1.6"/>
         <circle cx="16" cy="17.5" r="2" fill="#F59E0B"/>
-      </svg>`
+      </svg>`,
+      artikel: `<svg class="w-7 h-7" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 5.5H20L25 10.5V26.5H8V5.5Z" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.7"/><path d="M20 5.5V10.5H25M12 15H21M12 19H21M12 23H18" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round"/></svg>`
     };
 
     // =========================================================================
@@ -549,6 +554,7 @@
       try {
         switch (route) {
           case 'beranda': renderBeranda(container); break;
+          case 'artikel': renderArtikel(container); break;
           case 'jadwal': renderJadwalSholat(container); break;
           case 'arrahman': renderArRahman(container); break;
           case 'alquran': renderAlQuran(container); break;
@@ -579,20 +585,24 @@
         penting: true
       };
 
-      const menuItems = [
-        { id: 'alquran', label: 'Al-Qur\'an', bg: 'bg-[#eef5ff]', svg: islamicMenuIcons.alquran },
-        { id: 'arrahman', label: 'Q.S Ar-Rahman', bg: 'bg-[#ecfdf5]', svg: islamicMenuIcons.arrahman },
-        { id: 'asmaul', label: 'Asmaul Husna', bg: 'bg-[#fef9e7]', svg: islamicMenuIcons.asmaul },
-        { id: 'dzikir', label: 'Dzikir & Do\'a', bg: 'bg-[#f3e8ff]', svg: islamicMenuIcons.dzikir },
-        { id: 'jadwal', label: 'Jadwal Sholat', bg: 'bg-[#e0f2fe]', svg: islamicMenuIcons.jadwal },
-        { id: 'jamaah', label: 'Data Jamaah', bg: 'bg-[#f1f5f9]', svg: islamicMenuIcons.jamaah, locked: !state.isAdmin },
-        { id: 'absensi', label: 'Absensi', bg: 'bg-[#ecfdf5]', svg: islamicMenuIcons.absensi },
-        { id: 'agenda', label: 'Agenda', bg: 'bg-[#eef5ff]', svg: islamicMenuIcons.agenda },
-        { id: 'pengumuman', label: 'Pengumuman', bg: 'bg-[#ffe4e6]', svg: islamicMenuIcons.pengumuman },
-        { id: 'laporan', label: 'Laporan', bg: 'bg-[#fef3c7]', svg: islamicMenuIcons.laporan },
-        { id: 'dokumentasi', label: 'Dokumentasi', bg: 'bg-[#e0e7ff]', svg: islamicMenuIcons.dokumentasi }
+      const menuRows = [
+        [
+          { id: 'alquran', label: 'Al-Qur’an', bg: 'bg-[#eef5ff]', svg: islamicMenuIcons.alquran },
+          { id: 'arrahman', label: 'Q.S. Ar-Rahman', bg: 'bg-[#ecfdf5]', svg: islamicMenuIcons.arrahman },
+          { id: 'asmaul', label: 'Asmaul Husna', bg: 'bg-[#fef9e7]', svg: islamicMenuIcons.asmaul },
+          { id: 'dzikir', label: 'Dzikir & Do’a', bg: 'bg-[#f3e8ff]', svg: islamicMenuIcons.dzikir },
+          { id: 'jadwal', label: 'Jadwal Sholat', bg: 'bg-[#e0f2fe]', svg: islamicMenuIcons.jadwal },
+          { id: 'artikel', label: 'Artikel', bg: 'bg-[#eef5ff]', svg: islamicMenuIcons.artikel }
+        ],
+        [
+          { id: 'jamaah', label: 'Data Jamaah', bg: 'bg-[#f1f5f9]', svg: islamicMenuIcons.jamaah, locked: !state.isAdmin },
+          { id: 'absensi', label: 'Absensi', bg: 'bg-[#ecfdf5]', svg: islamicMenuIcons.absensi },
+          { id: 'agenda', label: 'Agenda', bg: 'bg-[#eef5ff]', svg: islamicMenuIcons.agenda },
+          { id: 'pengumuman', label: 'Pengumuman', bg: 'bg-[#ffe4e6]', svg: islamicMenuIcons.pengumuman },
+          { id: 'laporan', label: 'Laporan', bg: 'bg-[#fef3c7]', svg: islamicMenuIcons.laporan },
+          { id: 'dokumentasi', label: 'Dokumentasi', bg: 'bg-[#e0e7ff]', svg: islamicMenuIcons.dokumentasi }
+        ]
       ];
-
       container.innerHTML = `
         <!-- 1. HERO CARD GRADIEN BIRU (#0077E6): JADWAL SHOLAT KAB. SUKABUMI -->
         <section class="rounded-3xl overflow-hidden shadow-lg bg-white border border-[#0077E6]/20">
@@ -680,21 +690,23 @@
             </span>
           </div>
 
-          <div class="grid grid-cols-4 gap-y-8 gap-x-3">
-            ${menuItems.map(item => `
-              <button onclick="navigateTo('${item.id}')" class="flex flex-col items-center text-center group focus:outline-none">
-                <div class="relative w-24 h-24 rounded-[1.8rem] ${item.bg} flex items-center justify-center shadow-sm group-hover:scale-105 group-active:scale-95 transition-transform">
-                  ${item.svg}
-                  ${item.locked ? `
-                    <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-700 text-white text-[9px] flex items-center justify-center shadow-xs border-2 border-white">
-                      <i class="fa-solid fa-lock"></i>
-                    </span>
-                  ` : ''}
-                </div>
-                <span class="mt-3 text-[13px] font-extrabold text-slate-700 leading-tight line-clamp-2 px-0.5">
-                  ${item.label}
-                </span>
-              </button>
+          <div class="space-y-4">
+            ${menuRows.map((row, rowIndex) => `
+              <div class="dashboard-menu-row flex gap-2.5 overflow-x-auto pb-2" aria-label="Baris menu ${rowIndex + 1}">
+                ${row.map(item => `
+                  <button onclick="navigateTo('${item.id}')" class="flex-none w-[68px] flex flex-col items-center text-center group focus:outline-none">
+                    <div class="relative w-[58px] h-[58px] rounded-2xl ${item.bg} flex items-center justify-center shadow-sm group-hover:scale-105 group-active:scale-95 transition-transform">
+                      <span class="dashboard-menu-icon">${item.svg}</span>
+                      ${item.locked ? `
+                        <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-slate-700 text-white text-[8px] flex items-center justify-center shadow-xs border-2 border-white">
+                          <i class="fa-solid fa-lock"></i>
+                        </span>
+                      ` : ''}
+                    </div>
+                    <span class="mt-2 text-[10px] font-bold text-slate-700 leading-tight line-clamp-2 px-0.5">${item.label}</span>
+                  </button>
+                `).join('')}
+              </div>
             `).join('')}
           </div>
         </section>
@@ -800,6 +812,16 @@
           </div>
         `;
       }).join('');
+    }
+
+    function renderArtikel(container) {
+      container.innerHTML = `
+        ${subPageHeader('Artikel', 'Bacaan & informasi islami')}
+        <section class="bg-white rounded-3xl p-6 text-center border border-blue-100 shadow-sm">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center text-2xl"><i class="fa-regular fa-newspaper"></i></div>
+          <h3 class="font-extrabold text-sm text-[#005BB5] mt-3">Artikel Majelis Sodikuna</h3>
+          <p class="text-xs text-slate-500 mt-2 leading-relaxed">Konten artikel belum tersedia. Halaman ini disiapkan untuk bacaan dan informasi islami.</p>
+        </section>`;
     }
 
     // =========================================================================
