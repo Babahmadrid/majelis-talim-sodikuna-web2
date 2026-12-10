@@ -592,7 +592,7 @@
           { id: 'artikel', label: 'Artikel', bg: 'bg-[#eef5ff]', svg: islamicMenuIcons.artikel }
         ],
         [
-          { id: 'jamaah', label: 'Data Jamaah', bg: 'bg-[#f1f5f9]', svg: islamicMenuIcons.jamaah, locked: !state.isAdmin },
+          { id: 'jamaah', label: 'Data Jamaah', bg: 'bg-[#f1f5f9]', svg: islamicMenuIcons.jamaah },
           { id: 'absensi', label: 'Absensi', bg: 'bg-[#ecfdf5]', svg: islamicMenuIcons.absensi },
           { id: 'agenda', label: 'Agenda', bg: 'bg-[#eef5ff]', svg: islamicMenuIcons.agenda },
           { id: 'pengumuman', label: 'Pengumuman', bg: 'bg-[#ffe4e6]', svg: islamicMenuIcons.pengumuman },
@@ -1189,10 +1189,6 @@
     // =========================================================================
     let jamaahFilter = '';
     function renderDataJamaah(container) {
-      if (!currentUser) {
-        container.innerHTML = `${subPageHeader('Data Jamaah','Data tersimpan aman di Supabase')}<div class="bg-white rounded-3xl p-5 border border-blue-100 text-center"><i class="fa-solid fa-lock text-2xl text-blue-700"></i><p class="font-bold text-sm mt-2">Silakan masuk terlebih dahulu</p><p class="text-xs text-slate-500 mt-1">Data jamaah hanya dapat dibuka oleh akun yang memiliki izin.</p><button onclick="openRoleModal()" class="mt-4 px-5 py-2.5 rounded-xl bg-blue-700 text-white text-xs font-bold">Masuk Supabase</button></div>`;
-        return;
-      }
       const term = jamaahFilter.toLowerCase();
       const filtered = state.jamaah.filter(j => [j.nama,j.alamat,j.hp,j.member_no,j.sector].some(v => String(v||'').toLowerCase().includes(term)));
       const groups = SECTOR_ORDER.map(sector=>({sector,items:filtered.filter(j=>j.sector===sector)})).filter(g=>g.items.length);
