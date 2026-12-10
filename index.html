@@ -208,7 +208,7 @@
         </button>
       </div>
 
-      <p class="text-xs text-slate-500 leading-relaxed mb-4">Masuk menggunakan akun yang terdaftar pada Supabase. Hak akses mengikuti peran akun di tabel profiles, bukan tombol lokal di perangkat.</p>
+      <p class="text-xs text-slate-500 leading-relaxed mb-4">Masuk dengan PIN bersama pengurus. Jamaah dapat membuka menu publik tanpa login.</p>
       <div id="roleStatusBox" class="p-3.5 rounded-2xl bg-[#0077E6]/10 border border-[#0077E6]/20 mb-4">
         <p class="text-[11px] text-slate-500">Status akses:</p>
         <p id="modalRoleLabel" class="text-sm font-extrabold text-[#005BB5]">Belum masuk</p>
@@ -247,8 +247,8 @@
     // =========================================================================
     // 1. STATE APLIKASI & PENYIMPANAN LOKAL (LOCALSTORAGE)
     // =========================================================================
-    const SUPABASE_URL = 'https://vmdjbfvowsytmftdgpqa.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_Qt6KSdtTIp6RKjCDTKJRLA_U59IM-5Q';
+    const SUPABASE_URL = 'https://gqblhjskelfeerfwsjyv.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_TWhcqTwxcHQjB4E2k_k6Og_xVpD-yvL';
     const supabaseClientAvailable = !!(window.supabase && window.supabase.createClient);
     // Jangan hentikan seluruh aplikasi jika CDN Supabase gagal dimuat di browser lokal.
     const supabase = supabaseClientAvailable
@@ -1601,11 +1601,22 @@
       // Render beranda lebih dahulu agar area konten tidak pernah kosong.
       try { navigateTo('beranda'); } catch (err) { console.error('Render awal gagal', err); }
       try {
-        await loadProfile();
-        if (currentUser) await refreshAllData();
+        // Login pengurus berbasis PIN disimpan per-tab; jamaah tetap dapat membaca data publik.
+        if (pinSessionToken) {
+          currentUser={id:'pin-session',email:'Pengurus'};
+          currentProfile={full_name:'Pengurus',role:'super_admin'};
+          try { await callJamaahAccess('read',{},pinSessionToken); }
+          catch (sessionError) {
+            pinSessionToken=null; sessionStorage.removeItem('sodikuna_pengurus_token');
+            currentUser=null; currentProfile=null;
+            showToast('Sesi pengurus berakhir. Silakan masuk kembali.','danger');
+          }
+        }
+        await refreshAllData();
+        if (currentRoute==='beranda') renderBeranda(document.getElementById('mainContent'));
       } catch (err) {
-        console.error('Inisialisasi Supabase gagal:', err);
-        showToast('Data online belum termuat: ' + (err.message || 'periksa koneksi'), 'danger');
+        console.error('Inisialisasi Supabase WEB2 gagal:', err);
+        showToast('Data WEB2 belum termuat: ' + (err.message || 'periksa koneksi'), 'danger');
       }
       syncRoleUI();
       try {
