@@ -244,6 +244,27 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
+    // Diagnostik awal: tampilkan error yang mungkin menghentikan script aplikasi.
+    (function () {
+      function showBootError(message) {
+        var box = document.getElementById('bootDiagnostic');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'bootDiagnostic';
+          box.style.cssText = 'position:fixed;inset:12px 12px auto 12px;z-index:99999;background:#7f1d1d;color:white;padding:14px;border-radius:12px;font:13px/1.5 sans-serif;white-space:pre-wrap;max-height:45vh;overflow:auto';
+          document.body.appendChild(box);
+        }
+        box.textContent = 'APLIKASI GAGAL MEMUAT JAVASCRIPT\\n' + String(message);
+      }
+      window.addEventListener('error', function (event) {
+        showBootError((event.message || 'Script error') + (event.filename ? '\\n' + event.filename : '') + (event.lineno ? ':' + event.lineno : ''));
+      });
+      window.addEventListener('unhandledrejection', function (event) {
+        showBootError('Promise: ' + (event.reason && event.reason.message ? event.reason.message : event.reason));
+      });
+    })();
+  </script>
+  <script>
     // =========================================================================
     // 1. STATE APLIKASI & PENYIMPANAN LOKAL (LOCALSTORAGE)
     // =========================================================================
