@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Majelis Ta'lim Sodikuna - Caringin Sukabumi</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Amiri -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons (untuk ikon utilitas kecil) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            arab: ['"Amiri"', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #e9eff7;
+    }
+    .font-arab {
+      font-family: 'Amiri', serif;
+      line-height: 2.3;
+    }
+    /* Custom scrollbar rapi untuk tampilan mobile container */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    /* Strip aksen 4 warna di sisi kanan Hero Card seperti referensi */
+    .hero-right-stripes {
+      display: flex;
+      flex-direction: column;
+      width: 6px;
+      height: 100%;
+    }
+    .hero-right-stripes span:nth-child(1) { flex: 1; background-color: #f59e0b; }
+    .hero-right-stripes span:nth-child(2) { flex: 1; background-color: #ec4899; }
+    .hero-right-stripes span:nth-child(3) { flex: 1; background-color: #10b981; }
+    .hero-right-stripes span:nth-child(4) { flex: 1; background-color: #38bdf8; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-blue-700 selection:text-white">
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+
+  <!-- Mobile-First App Shell Container -->
+  <div class="max-w-md mx-auto min-h-screen bg-[#f4f7fb] shadow-2xl relative flex flex-col pb-24 border-x border-blue-100/80">
+
+    <!-- =====================================================================
+         TOP HEADER BAR (Biru #0077E6)
+         ===================================================================== -->
+    <header class="bg-[#0077E6] px-4 pt-4 pb-3.5 border-b border-[#005BB5] sticky top-0 z-20 text-white shadow-sm">
+      <div class="flex items-start justify-between gap-2">
+        <!-- Kiri: Logo Kubah Masjid & Bulan Sabit Kustom dalam Kotak Membulat -->
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="navigateTo('beranda')" aria-label="Beranda Majelis Ta'lim Sodikuna" class="cursor-pointer w-16 h-16 rounded-full bg-white border-2 border-white/80 shadow-md flex items-center justify-center shrink-0 overflow-hidden group">
+            <img src="logo-yayasan-sodikuna.png" alt="Logo Yayasan Sodikuna" class="w-full h-full object-contain group-hover:scale-105 transition-transform" />
+          </button>
+          <div class="min-w-0">
+            <h1 class="font-extrabold text-[15px] text-white tracking-tight truncate leading-tight">
+              MAJELIS TA'LIM SODIKUNA
+            </h1>
+            <p class="text-[11px] text-sky-100 font-medium truncate mt-0.5">
+              Caringin • Kab. Sukabumi
+            </p>
+            <div class="mt-1.5">
+              <span class="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+                Majelis Ilmu, Ukhuwah & Berkah
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kanan: Tombol Akun / Pengurus -->
+        <div class="flex flex-col items-end shrink-0">
+          <button onclick="openRoleModal()" class="text-right group focus:outline-none">
+            <div class="flex items-center justify-end gap-1 text-[11px] font-bold text-white mb-1">
+              <span id="headerRoleText">Jamaah</span>
+              <span class="text-white/40">|</span>
+              <span class="text-sky-100 group-hover:underline">Akun</span>
+            </div>
+            <span id="headerRoleBadge" class="inline-block bg-[#f59e0b] hover:bg-amber-500 text-white text-[11px] font-extrabold px-3 py-1 rounded-xl shadow-xs transition">
+              Pengurus
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         MAIN DYNAMIC VIEWPORT
+         ===================================================================== -->
+    <main id="mainContent" class="flex-1 px-4 pt-4 pb-4 space-y-4">
+
+      <!-- Fallback menu: tetap terlihat bila skrip utama/API gagal -->
+      <section class="rounded-3xl bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] text-white p-5 shadow-lg"><p class="text-xs font-bold text-sky-100">MAJELIS TA’LIM SODIKUNA</p><h2 class="text-lg font-extrabold mt-1">Assalamu’alaikum</h2><p class="text-xs mt-1 text-sky-100">Selamat datang di Majelis Ta’lim Sodikuna, Caringin Sukabumi.</p></section>
+      <section class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm"><h2 class="text-xs font-extrabold uppercase tracking-wider text-[#005BB5] mb-4">Menu Navigasi Utama</h2><div class="grid grid-cols-4 gap-y-8 gap-x-3">
+      <button onclick="navigateTo('alquran')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-blue-50 flex items-center justify-center text-2xl">📖</span><span class="text-sm font-bold">Al-Qur’an</span></button>
+      <button onclick="navigateTo('arrahman')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-emerald-50 flex items-center justify-center text-2xl">☪️</span><span class="text-sm font-bold">Q.S Ar-Rahman</span></button>
+      <button onclick="navigateTo('asmaul')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-amber-50 flex items-center justify-center text-2xl">✨</span><span class="text-sm font-bold">Asmaul Husna</span></button>
+      <button onclick="navigateTo('dzikir')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-purple-50 flex items-center justify-center text-2xl">📿</span><span class="text-sm font-bold">Dzikir & Do’a</span></button>
+      <button onclick="navigateTo('jadwal')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-sky-50 flex items-center justify-center text-2xl">🕌</span><span class="text-[11px] font-bold">Jadwal Sholat</span></button>
+      <button onclick="navigateTo('jamaah')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-slate-100 flex items-center justify-center text-2xl">👥</span><span class="text-[11px] font-bold">Data Jamaah</span></button>
+      <button onclick="navigateTo('absensi')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-green-50 flex items-center justify-center text-2xl">📝</span><span class="text-[11px] font-bold">Absensi</span></button>
+      <button onclick="navigateTo('agenda')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-blue-50 flex items-center justify-center text-2xl">📅</span><span class="text-[11px] font-bold">Agenda</span></button>
+      <button onclick="navigateTo('pengumuman')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-rose-50 flex items-center justify-center text-2xl">📢</span><span class="text-[11px] font-bold">Pengumuman</span></button>
+      <button onclick="navigateTo('laporan')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-amber-50 flex items-center justify-center text-2xl">📊</span><span class="text-[11px] font-bold">Laporan</span></button>
+      <button onclick="navigateTo('dokumentasi')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-indigo-50 flex items-center justify-center text-2xl">🖼️</span><span class="text-[11px] font-bold">Dokumentasi</span></button>
+      <button onclick="navigateTo('pengurus')" class="flex flex-col items-center gap-2"><span class="w-24 h-24 rounded-[1.8rem] bg-cyan-50 flex items-center justify-center text-2xl">🤝</span><span class="text-[11px] font-bold">Pengurus</span></button></div></section><p class="text-center text-[10px] text-slate-400">Memuat aplikasi…</p>
+    </main>
+
+    <!-- =====================================================================
+         FIXED BOTTOM NAVIGATION BAR (4 Tab Utama dengan Ikon Garis Islami)
+         ===================================================================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-slate-200/80 px-2 py-2 z-30 shadow-[0_-4px_20px_rgba(0,119,230,0.08)]">
+      <div class="grid grid-cols-4 gap-1">
+        <!-- Tab 1: Beranda (Ikon Masjid) -->
+        <button onclick="navigateTo('beranda')" id="tab-beranda" class="bottom-tab flex flex-col items-center justify-center py-1 text-[#0077E6] transition">
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v2"/>
+            <path d="M7 12c0-3.3 2.5-5.5 5-7 2.5 1.5 5 3.7 5 7H7z"/>
+            <path d="M4 9v11M20 9v11"/>
+            <rect x="6" y="12" width="12" height="8" rx="1"/>
+            <path d="M10.5 20v-3.5a1.5 1.5 0 0 1 3 0V20"/>
+            <path d="M3 20h18"/>
+          </svg>
+          <span class="text-[11px] font-bold">Beranda</span>
+          <span class="tab-indicator w-6 h-1 rounded-full bg-amber-400 mt-1"></span>
+        </button>
+
+        <!-- Tab 2: Al-Qur'an (Ikon Mushaf di atas Rehal) -->
+        <button onclick="navigateTo('alquran')" id="tab-alquran" class="bottom-tab flex flex-col items-center justify-center py-1 text-slate-400 hover:text-[#0077E6] transition">
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7.5c3-1.2 6-1 9 1 3-2 6-2.2 9-1v8.5c-3-1.2-6-1-9 1-3-2-6-2.2-9-1V7.5z"/>
+            <path d="M12 8.5v8.5"/>
+            <path d="M7 17.5l10 3.5M17 17.5L7 21"/>
+          </svg>
+          <span class="text-[11px] font-semibold">Al-Qur'an</span>
+          <span class="tab-indicator w-6 h-1 rounded-full bg-transparent mt-1"></span>
+        </button>
+
+        <!-- Tab 3: Laporan (Ikon Kitab Kas & Koin) -->
+        <button onclick="navigateTo('laporan')" id="tab-laporan" class="bottom-tab flex flex-col items-center justify-center py-1 text-slate-400 hover:text-[#0077E6] transition">
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/>
+            <path d="M8 8h6M8 12h4"/>
+            <circle cx="17.5" cy="16.5" r="3.5" fill="white"/>
+            <path d="M17.5 15v3"/>
+          </svg>
+          <span class="text-[11px] font-semibold">Laporan</span>
+          <span class="tab-indicator w-6 h-1 rounded-full bg-transparent mt-1"></span>
+        </button>
+
+        <!-- Tab 4: Pengurus (Ikon Kopiah / Ukhuwah) -->
+        <button onclick="navigateTo('pengurus')" id="tab-pengurus" class="bottom-tab flex flex-col items-center justify-center py-1 text-slate-400 hover:text-[#0077E6] transition">
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 9.5C7 7 9.2 5.5 12 5.5s5 1.5 5 4v1.5H7V9.5z"/>
+            <circle cx="12" cy="13.5" r="2.5"/>
+            <path d="M5.5 20c1.2-2.5 3.6-4 6.5-4s5.3 1.5 6.5 4"/>
+          </svg>
+          <span class="text-[11px] font-semibold">Pengurus</span>
+          <span class="tab-indicator w-6 h-1 rounded-full bg-transparent mt-1"></span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- =====================================================================
+       MODAL AKSES PENGURUS / ADMIN
+       ===================================================================== -->
+  <div id="roleModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-[#0077E6]/20">
+      <div class="flex justify-between items-center mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-16 h-16 rounded-2xl bg-[#0077E6]/10 text-[#0077E6] flex items-center justify-center">
+            <i class="fa-solid fa-user-shield"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-[#005BB5]">Akses Mode Pengurus</h3>
+        </div>
+        <button onclick="closeRoleModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-500 leading-relaxed mb-4">Masuk menggunakan akun yang terdaftar pada Supabase. Hak akses mengikuti peran akun di tabel profiles, bukan tombol lokal di perangkat.</p>
+      <div id="roleStatusBox" class="p-3.5 rounded-2xl bg-[#0077E6]/10 border border-[#0077E6]/20 mb-4">
+        <p class="text-[11px] text-slate-500">Status akses:</p>
+        <p id="modalRoleLabel" class="text-sm font-extrabold text-[#005BB5]">Belum masuk</p>
+      </div>
+      <form id="supabaseLoginForm" onsubmit="signInSupabase(event)" class="space-y-2.5">
+        <input id="loginEmail" type="email" required autocomplete="username" placeholder="Email akun Supabase" class="w-full px-3.5 py-3 bg-slate-50 border border-blue-100 rounded-xl text-xs">
+        <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Kata sandi" class="w-full px-3.5 py-3 bg-slate-50 border border-blue-100 rounded-xl text-xs">
+        <button type="submit" class="w-full py-3 rounded-2xl bg-[#0077E6] text-white font-bold text-xs">Masuk ke Akun</button>
+      </form>
+      <button id="supabaseSignOutBtn" onclick="signOutSupabase()" class="hidden w-full py-3 mt-2 rounded-2xl bg-rose-50 text-rose-700 font-bold text-xs">Keluar dari Akun</button>
+      <button onclick="closeRoleModal()" class="w-full py-2.5 mt-2 rounded-2xl bg-slate-100 text-slate-600 font-semibold text-xs">Tutup</button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL PREVIEW DOKUMENTASI
+       ===================================================================== -->
+  <div id="docModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4" onclick="closeDocModal()">
+    <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="relative h-56 bg-blue-950">
+        <img id="docModalImg" src="" alt="Dokumentasi" class="w-full h-full object-cover">
+        <button onclick="closeDocModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+      <div class="p-5">
+        <span id="docModalDate" class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full"></span>
+        <h4 id="docModalTitle" class="font-extrabold text-base text-[#0f2952] mt-2"></h4>
+        <p id="docModalDesc" class="text-xs text-slate-600 mt-1.5 leading-relaxed"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // =========================================================================
+    // 1. STATE APLIKASI & PENYIMPANAN LOKAL (LOCALSTORAGE)
+    // =========================================================================
+    const SUPABASE_URL = 'https://vmdjbfvowsytmftdgpqa.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Qt6KSdtTIp6RKjCDTKJRLA_U59IM-5Q';
+    const supabaseClientAvailable = !!(window.supabase && window.supabase.createClient);
+    // Jangan hentikan seluruh aplikasi jika CDN Supabase gagal dimuat di browser lokal.
+    const supabase = supabaseClientAvailable
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : { auth: {
+          getUser: async () => ({ data: { user: null }, error: null }),
+          signInWithPassword: async () => ({ error: new Error('Pustaka Supabase belum termuat. Periksa koneksi internet lalu muat ulang halaman.') }),
+          signOut: async () => ({ error: null }),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
+        } };
+    let currentUser = null;
+    let currentProfile = null;
+    let attendanceRows = [];
+    const SECTOR_ORDER = ['Ikhwan','Caringin Lebak','Caringin Pasir','Pojok 1','Pojok 2','Kongsi 1','Kongsi 2','Bobojong','Undrus','BBS / Selaawi'];
+    const STORAGE_KEY = 'sodikuna_caringin_v3';
+
+    const defaultState = {
+      isAdmin: false,
+      tasbihCount: 0,
+      tasbihTarget: 33,
+      jamaah: [
+        { id: 1, nama: "H. Ahmad Syafi'i", alamat: "Kp. Caringin Kulon RT 02/01", hp: "0812-3456-7890", status: "Pengurus" },
+        { id: 2, nama: "Ust. H. Ridwan Kamiluddin", alamat: "Kp. Pasir Datar RT 01/03", hp: "0857-9876-5432", status: "Pengajar" },
+        { id: 3, nama: "Hj. Siti Aminah", alamat: "Kp. Cikembang RT 04/02", hp: "0813-2233-4455", status: "Pengurus" },
+        { id: 4, nama: "Bpk. Deden Kurniawan", alamat: "Kp. Caringin Wetan RT 03/01", hp: "0878-1122-3344", status: "Aktif" },
+        { id: 5, nama: "Ibu Neneng Hasanah", alamat: "Kp. Talaga RT 02/04", hp: "0856-5566-7788", status: "Aktif" }
+      ],
+      absensiByDate: {},
+      agenda: [
+        { id: 1, judul: "Pengajian Rutin Malam Jum'at & Yasinan", waktu: "Setiap Kamis, 19:30 WIB", tempat: "Majelis Ta'lim Sodikuna Caringin", pemateri: "Ust. H. Ridwan Kamiluddin" },
+        { id: 2, judul: "Kajian Kitab Safinatun Najah (Ibu-Ibu)", waktu: "Setiap Ahad Pagi, 08:30 WIB", tempat: "Majelis Ta'lim Sodikuna Caringin", pemateri: "Ustadzah Hj. Mariam" },
+        { id: 3, judul: "Santunan Anak Yatim & Dhuafa Bulanan", waktu: "Akhir Bulan, 15:30 WIB", tempat: "Halaman Majelis Sodikuna", pemateri: "Pengurus Majelis" }
+      ],
+      pengumuman: [
+        {
+          id: 1,
+          tanggal: "Hari Ini",
+          judul: "Pengajian Rutin & Do'a Bersama",
+          isi: "Diharapkan seluruh jamaah Majelis Ta'lim Sodikuna Caringin Sukabumi dapat hadir tepat waktu ba'da Isya berjamaah.",
+          penting: true
+        },
+        {
+          id: 2,
+          tanggal: "2 Hari Lalu",
+          judul: "Kerja Bakti Persiapan Peringatan Hari Besar Islam",
+          isi: "Mari bersama-sama membersihkan area majelis pada hari Ahad mulai pukul 07:00 WIB.",
+          penting: false
+        }
+      ],
+      laporan: [
+        { id: 1, tanggal: "2026-12-01", keterangan: "Saldo Awal Kas Majelis Sodikuna", jenis: "Masuk", nominal: 4500000 },
+        { id: 2, tanggal: "2026-12-04", keterangan: "Infaq Pengajian Malam Jum'at", jenis: "Masuk", nominal: 850000 },
+        { id: 3, tanggal: "2026-12-06", keterangan: "Konsumsi Kajian & Air Mineral", jenis: "Keluar", nominal: 320000 },
+        { id: 4, tanggal: "2026-12-08", keterangan: "Donasi Infaq Hamba Allah", jenis: "Masuk", nominal: 1500000 }
+      ]
+    };
+
+    let state = loadState();
+    state.isAdmin = false;
+    let currentRoute = 'beranda';
+    let selectedAbsenDate = new Date().toISOString().split('T')[0];
+    const apiCache = {};
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return { ...defaultState, ...JSON.parse(saved) };
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. KOLEKSI IKON SVG KUSTOM BERGAYA ISLAMI (11 MENU UTAMA)
+    // =========================================================================
+    const islamicMenuIcons = {
+      alquran: `<svg class="w-12 h-12" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 9.5C8 8 12 8.2 16 10.5C20 8.2 24 8 28 9.5V21C24 19.5 20 19.7 16 22C12 19.7 8 19.5 4 21V9.5Z" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M16 10.5V22" stroke="#1D4ED8" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M7.5 13H12.5M7.5 16H12M19.5 13H24.5M20 16H24.5" stroke="#2563EB" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M9.5 22.5L22.5 27.5M22.5 22.5L9.5 27.5" stroke="#D97706" stroke-width="1.9" stroke-linecap="round"/>
+      </svg>`,
+      arrahman: `<svg class="w-12 h-12" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8.5" y="8.5" width="15" height="15" rx="2" fill="#D1FAE5" stroke="#059669" stroke-width="1.7"/>
+        <rect x="16" y="5.4" width="15" height="15" rx="2" transform="rotate(45 16 5.4)" fill="#ECFDF5" fill-opacity="0.7" stroke="#059669" stroke-width="1.7"/>
+        <path d="M17.3 12.6C15.5 12.6 14 14.1 14 16C14 17.9 15.5 19.4 17.3 19.4C18.1 19.4 18.8 19.1 19.4 18.6C18.2 18.9 16.9 18 16.9 16C16.9 14 18.2 13.1 19.4 13.4C18.8 12.9 18.1 12.6 17.3 12.6Z" fill="#059669"/>
+      </svg>`,
+      asmaul: `<svg class="w-12 h-12" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M16 4.5C12.2 7.2 8 10.5 8 16.5V25.5H24V16.5C24 10.5 19.8 7.2 16 4.5Z" fill="#FEF3C7" stroke="#D97706" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M12.5 14V20.5H15V13.5M17.5 13.5V20.5H20V15.5M14.5 11H17.5" stroke="#B45309" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+      dzikir: `<svg class="w-12 h-12" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="16" cy="14" r="8.5" stroke="#7E22CE" stroke-width="1.8" stroke-dasharray="2.5 2.5"/>
+        <circle cx="16" cy="5.5" r="2" fill="#F3E8FF" stroke="#7E22CE" stroke-width="1.6"/>
+        <circle cx="24.5" cy="14" r="2" fill="#F3E8FF" stroke="#7E22CE" stroke-width="1.6"/>
+        <circle cx="7.5" cy="14" r="2" fill="#F3E8FF" stroke="#7E22CE" stroke-width="1.6"/>
+        <circle cx="16" cy="22.5" r="2.2" fill="#D97706"/>
+        <path d="M16 24.7V28.5M14.2 26.8L16 24.7L17.8 26.8" stroke="#D97706" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+      jadwal: `<svg class="w-12 h-12" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M16 4.5V6.8" stroke="#0284C7" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M9.5 16.5C9.5 12.2 12.8 9.2 16 7.5C19.2 9.2 22.5 12.2 22.5 16.5H9.5Z" fill="#BAE6FD" stroke="#0284C7" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M6 11.5V26.5M26 11.5V26.5" stroke="#0284C7" stroke-width="1.7" stroke-linecap="round"/>
+        <rect x="8.5" y="16.5" width="15" height="10" rx="1" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.7"/>
+        <path d="M14 26.5V22.2C14 21.1 14.9 20.2 16 20.2C17.1 20.2 18 21.1 18 22.2V26.5" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+        <path d="M4.5 26.5H27.5" stroke="#0369A1" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>`,
+      jamaah: `<svg class="w-12 h-12" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M8.5 11.5C8.5 9.6 10.2 8.5 12.5 8.5C14.8 8.5 16.5 9.6 16.5 11.5V12.8H8.5V11.5Z" fill="#1E3A8A"/>
+        <circle cx="12.5" cy="15" r="2.6" fill="#E2E8F0" stroke="#334155" stroke-width="1.6"/>
+        <path d="M6.5 24.5C7.6 21.5 9.8 20 12.5 20C15.2 20 17.4 21.5 18.5 24.5" stroke="#334155" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M18.5 14C18.5 11.5 20.2 10 22.2 10C24.2 10 25.8 11.5 25.8 14V18.5H18.5V14Z" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.5"/>
+        <circle cx="22.1" cy="14.5" r="2" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.4"/>
+        <path d="M18.5 24.5C19.3 22.2 20.6 21 22.4 21C24.2 21 25.5 22.2 26.3 24.5" stroke="#1D4ED8" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>`,
+      absensi: `<svg class="w-12 h-12" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="7" y="6.5" width="18" height="20" rx="3" fill="#D1FAE5" stroke="#059669" stroke-width="1.7"/>
+        <path d="M12 6.5V5C12 4.4 12.4 4 13 4H19C19.6 4 20 4.4 20 5V6.5" stroke="#059669" stroke-width="1.7"/>
+        <path d="M11 14L13.5 16.5L18.5 11.5" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M11 21H21" stroke="#059669" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>`,
+      agenda: `<svg class="w-12 h-12" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="7.5" width="20" height="18.5" rx="3" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1.7"/>
+        <path d="M6 12.5H26" stroke="#1D4ED8" stroke-width="1.7"/>
+        <path d="M11 5.5V9M21 5.5V9" stroke="#1D4ED8" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M12 22C12 19 14 17 16 16C18 17 20 19 20 22H12Z" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.5"/>
+      </svg>`,
+      pengumuman: `<svg class="w-12 h-12" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M7.5 14V18.5C7.5 19.6 8.4 20.5 9.5 20.5H12L19.5 24.5V8L12 12H9.5C8.4 12 7.5 12.9 7.5 14Z" fill="#FFE4E6" stroke="#E11D48" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M23 12.5C24.3 13.7 25 14.9 25 16.2C25 17.6 24.3 18.8 23 20" stroke="#E11D48" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M10.5 20.5L11.5 25.5" stroke="#E11D48" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>`,
+      laporan: `<svg class="w-12 h-12" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6.5" y="5.5" width="15" height="20" rx="2.5" fill="#FEF3C7" stroke="#D97706" stroke-width="1.7"/>
+        <path d="M10.5 10.5H17.5M10.5 14.5H15.5M10.5 18.5H13.5" stroke="#B45309" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="21.5" cy="21" r="5" fill="#FDE68A" stroke="#B45309" stroke-width="1.7"/>
+        <path d="M21.5 18.8V23.2" stroke="#B45309" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>`,
+      dokumentasi: `<svg class="w-12 h-12" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="6.5" width="20" height="19" rx="3.5" fill="#E0E7FF" stroke="#4338CA" stroke-width="1.7"/>
+        <path d="M11 25.5V17.5C11 14 13.5 12 16 10.8C18.5 12 21 14 21 17.5V25.5" fill="#FFFFFF" stroke="#4338CA" stroke-width="1.6"/>
+        <circle cx="16" cy="17.5" r="2" fill="#F59E0B"/>
+      </svg>`
+    };
+
+    // =========================================================================
+    // 3. SISTEM NAVIGASI & KONTROL PERAN (JAMAAH / PENGURUS)
+    // =========================================================================
+    function syncRoleUI() {
+      const roleText = document.getElementById('headerRoleText');
+      const roleBadge = document.getElementById('headerRoleBadge');
+      const modalLabel = document.getElementById('modalRoleLabel');
+      const signOutBtn = document.getElementById('supabaseSignOutBtn');
+      const loginForm = document.getElementById('supabaseLoginForm');
+      const role = currentProfile?.role || 'jamaah';
+      state.isAdmin = ['super_admin','ketua','sekretaris','bendahara','koordinator','petugas_absensi'].includes(role);
+      if (roleText) roleText.textContent = currentUser ? (currentProfile?.full_name || currentUser.email || 'Akun aktif') : 'Belum masuk';
+      if (roleBadge) {
+        roleBadge.textContent = currentUser ? role.replaceAll('_',' ') : 'Masuk';
+        roleBadge.className = `inline-block ${state.isAdmin ? 'bg-emerald-600' : 'bg-amber-500'} text-white text-[11px] font-extrabold px-3 py-1 rounded-xl shadow-xs`;
+      }
+      if (modalLabel) modalLabel.textContent = currentUser ? `${currentProfile?.full_name || currentUser.email} • ${role}` : 'Belum masuk ke Supabase';
+      if (signOutBtn) signOutBtn.classList.toggle('hidden', !currentUser);
+      if (loginForm) loginForm.classList.toggle('hidden', !!currentUser);
+    }
+
+    function openRoleModal() {
+      syncRoleUI();
+      const m = document.getElementById('roleModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeRoleModal() {
+      const m = document.getElementById('roleModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    async function loadProfile() {
+      const { data: { user } } = await supabase.auth.getUser();
+      currentUser = user || null; currentProfile = null;
+      if (currentUser) {
+        const { data, error } = await supabase.from('profiles').select('id,full_name,role,jamaah_id').eq('id', currentUser.id).maybeSingle();
+        if (error) throw error;
+        currentProfile = data;
+      }
+      syncRoleUI();
+    }
+
+    async function signInSupabase(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) { showToast(error.message || 'Gagal masuk', 'danger'); return; }
+      try { await loadProfile(); await refreshAllData(); closeRoleModal(); navigateTo(currentRoute); showToast('Berhasil masuk ke Supabase'); }
+      catch (err) { showToast('Akun masuk, tetapi profil/data gagal dimuat: ' + err.message, 'danger'); }
+    }
+
+    async function signOutSupabase() {
+      const { error } = await supabase.auth.signOut();
+      if (error) { showToast(error.message, 'danger'); return; }
+      currentUser = null; currentProfile = null; state.isAdmin = false;
+      await refreshAllData(); syncRoleUI(); closeRoleModal(); navigateTo(currentRoute);
+      showToast('Anda sudah keluar');
+    }
+
+    async function requireSupabaseUser() {
+      if (!currentUser) { openRoleModal(); showToast('Silakan masuk untuk mengakses data jamaah', 'danger'); return false; }
+      return true;
+    }
+
+    async function refreshAllData() {
+      if (!currentUser) {
+        state.jamaah = []; state.agenda = []; state.pengumuman = []; state.laporan = []; window.docsList = [];
+        return;
+      }
+      const canSeeFinance = ['super_admin','ketua','bendahara'].includes(currentProfile?.role);
+      const [j,a,p,f,d,att] = await Promise.all([
+        supabase.from('jamaah').select('id,member_no,name,phone,address,status,sector').order('sector').order('member_no'),
+        supabase.from('agenda').select('id,title,event_date,event_time,location,speaker,description,status,qr_token').order('event_date',{ascending:false}),
+        supabase.from('announcements').select('id,title,body,created_at,image_url,video_url').order('created_at',{ascending:false}),
+        canSeeFinance ? supabase.from('finance').select('id,transaction_date,type,amount,description').order('transaction_date',{ascending:false}) : Promise.resolve({data:[],error:null}),
+        supabase.from('documentation').select('id,agenda_id,title,file_path,notes,created_at,media_url,media_type,description').order('created_at',{ascending:false}),
+        supabase.from('attendance').select('id,agenda_id,jamaah_id,status,note,created_at')
+      ]);
+      for (const x of [j,a,p,f,d,att]) if (x.error) throw x.error;
+      state.jamaah = (j.data||[]).map(x=>({...x,nama:x.name,alamat:x.address||'',hp:x.phone||'',status:(x.status||'aktif').toUpperCase()}));
+      state.agenda = (a.data||[]).map(x=>({...x,judul:x.title,waktu:[x.event_date,x.event_time].filter(Boolean).join(' • '),tempat:x.location||'',pemateri:x.speaker||''}));
+      state.pengumuman = (p.data||[]).map(x=>({...x,judul:x.title,isi:x.body,tanggal:new Date(x.created_at).toLocaleDateString('id-ID'),penting:false}));
+      state.laporan = (f.data||[]).map(x=>({...x,tanggal:x.transaction_date,keterangan:x.description,jenis:x.type==='masuk'?'Masuk':'Keluar',nominal:Number(x.amount)}));
+      window.docsList = (d.data||[]).map(x=>({id:x.id,judul:x.title,tanggal:new Date(x.created_at).toLocaleDateString('id-ID'),deskripsi:x.description||x.notes||'',img:x.media_url||x.file_path||''}));
+      attendanceRows = att.data || [];
+      state.absensiByDate = {};
+      for (const row of attendanceRows) { const ag=state.agenda.find(x=>x.id===row.agenda_id); if(ag?.event_date){ state.absensiByDate[ag.event_date] ||= {}; state.absensiByDate[ag.event_date][row.jamaah_id] = row.status==='hadir'?'Hadir':row.status==='izin'?'Izin':row.status==='sakit'?'Izin':'Alpa'; } }
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      const bg = type === 'danger' ? 'bg-rose-600' : 'bg-[#0077E6]';
+      el.className = `${bg} text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2 transition-opacity duration-300`;
+      el.innerHTML = `<i class="fa-solid ${type === 'danger' ? 'fa-circle-exclamation' : 'fa-circle-check'} text-amber-300"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    function subPageHeader(title, subtitle) {
+      return `
+        <div class="bg-white rounded-2xl p-3.5 border border-[#0077E6]/20 flex items-center justify-between gap-2 shadow-2xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="navigateTo('beranda')" class="w-8 h-8 rounded-xl bg-[#0077E6]/10 hover:bg-[#0077E6]/20 text-[#0077E6] flex items-center justify-center shrink-0 transition">
+              <i class="fa-solid fa-arrow-left text-xs"></i>
+            </button>
+            <div class="min-w-0">
+              <h2 class="font-extrabold text-sm text-[#005BB5] truncate">${title}</h2>
+              <p class="text-[11px] text-slate-400 truncate">${subtitle}</p>
+            </div>
+          </div>
+          <button onclick="navigateTo('beranda')" class="text-[11px] font-bold text-[#0077E6] hover:underline shrink-0">Beranda</button>
+        </div>
+      `;
+    }
+
+    function navigateTo(route) {
+      currentRoute = route;
+
+      // Update indikator tab bawah
+      document.querySelectorAll('.bottom-tab').forEach(btn => {
+        btn.classList.remove('text-[#0077E6]');
+        btn.classList.add('text-slate-400');
+        const ind = btn.querySelector('.tab-indicator');
+        if (ind) {
+          ind.classList.remove('bg-amber-400');
+          ind.classList.add('bg-transparent');
+        }
+      });
+
+      const activeTabId = ['beranda', 'alquran', 'laporan', 'pengurus'].includes(route) ? `tab-${route}` : 'tab-beranda';
+      const activeTab = document.getElementById(activeTabId);
+      if (activeTab) {
+        activeTab.classList.remove('text-slate-400');
+        activeTab.classList.add('text-[#0077E6]');
+        const ind = activeTab.querySelector('.tab-indicator');
+        if (ind) {
+          ind.classList.remove('bg-transparent');
+          ind.classList.add('bg-amber-400');
+        }
+      }
+
+      const container = document.getElementById('mainContent');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      try {
+        switch (route) {
+          case 'beranda': renderBeranda(container); break;
+          case 'jadwal': renderJadwalSholat(container); break;
+          case 'arrahman': renderArRahman(container); break;
+          case 'alquran': renderAlQuran(container); break;
+          case 'asmaul': renderAsmaulHusna(container); break;
+          case 'dzikir': renderDzikirDoa(container); break;
+          case 'jamaah': renderDataJamaah(container); break;
+          case 'absensi': renderAbsensi(container); break;
+          case 'agenda': renderAgenda(container); break;
+          case 'pengumuman': renderPengumuman(container); break;
+          case 'laporan': renderLaporan(container); break;
+          case 'dokumentasi': renderDokumentasi(container); break;
+          case 'pengurus': renderPengurusPage(container); break;
+          default: renderBeranda(container);
+        }
+      } catch (err) {
+        console.error('Gagal membuka menu ' + route, err);
+        container.innerHTML = `<section class="bg-white rounded-3xl p-5 border border-rose-100"><h2 class="font-extrabold text-rose-700">Menu belum dapat dibuka</h2><p class="text-xs text-slate-600 mt-2">Terjadi kendala saat memuat halaman. Silakan kembali ke Beranda.</p><button onclick="navigateTo('beranda')" class="mt-4 rounded-xl bg-[#0077E6] text-white px-4 py-2 text-xs font-bold">Kembali ke Beranda</button></section>`;
+      }
+    }
+
+    // =========================================================================
+    // 4. BERANDA (HERO CARD JADWAL SHOLAT LIVE + IKON ISLAMI KUSTOM)
+    // =========================================================================
+    async function renderBeranda(container) {
+      const latestAnnouncement = state.pengumuman[0] || {
+        judul: "Pengajian Rutin Malam Jum'at",
+        isi: "Hadirilah pengajian rutin Majelis Ta'lim Sodikuna Caringin Sukabumi.",
+        penting: true
+      };
+
+      const menuItems = [
+        { id: 'alquran', label: 'Al-Qur\'an', bg: 'bg-[#eef5ff]', svg: islamicMenuIcons.alquran },
+        { id: 'arrahman', label: 'Q.S Ar-Rahman', bg: 'bg-[#ecfdf5]', svg: islamicMenuIcons.arrahman },
+        { id: 'asmaul', label: 'Asmaul Husna', bg: 'bg-[#fef9e7]', svg: islamicMenuIcons.asmaul },
+        { id: 'dzikir', label: 'Dzikir & Do\'a', bg: 'bg-[#f3e8ff]', svg: islamicMenuIcons.dzikir },
+        { id: 'jadwal', label: 'Jadwal Sholat', bg: 'bg-[#e0f2fe]', svg: islamicMenuIcons.jadwal },
+        { id: 'jamaah', label: 'Data Jamaah', bg: 'bg-[#f1f5f9]', svg: islamicMenuIcons.jamaah, locked: !state.isAdmin },
+        { id: 'absensi', label: 'Absensi', bg: 'bg-[#ecfdf5]', svg: islamicMenuIcons.absensi },
+        { id: 'agenda', label: 'Agenda', bg: 'bg-[#eef5ff]', svg: islamicMenuIcons.agenda },
+        { id: 'pengumuman', label: 'Pengumuman', bg: 'bg-[#ffe4e6]', svg: islamicMenuIcons.pengumuman },
+        { id: 'laporan', label: 'Laporan', bg: 'bg-[#fef3c7]', svg: islamicMenuIcons.laporan },
+        { id: 'dokumentasi', label: 'Dokumentasi', bg: 'bg-[#e0e7ff]', svg: islamicMenuIcons.dokumentasi }
+      ];
+
+      container.innerHTML = `
+        <!-- 1. HERO CARD GRADIEN BIRU (#0077E6): JADWAL SHOLAT KAB. SUKABUMI -->
+        <section class="rounded-3xl overflow-hidden shadow-lg bg-white border border-[#0077E6]/20">
+          <div class="bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] text-white relative flex">
+            <div class="flex-1 p-6 pb-5">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-1.5 text-xs font-semibold text-sky-100">
+                  <i class="fa-solid fa-mosque text-amber-300"></i>
+                  <span>Jadwal Sholat • Kab. Sukabumi</span>
+                </div>
+                <span class="bg-white/20 backdrop-blur-xs border border-white/25 text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0">
+                  Caringin
+                </span>
+              </div>
+
+              <!-- Highlight Waktu Sholat Berikutnya -->
+              <div id="heroNextPrayerMain" class="my-1">
+                <div class="flex items-baseline gap-2.5">
+                  <span class="text-[36px] font-extrabold tracking-tight leading-tight tabular-nums">--:--</span>
+                  <span class="text-xs font-bold text-amber-300 bg-white/15 px-2.5 py-0.5 rounded-lg">Memuat waktu sholat...</span>
+                </div>
+                <p id="heroPrayerDate" class="text-sm text-sky-100 mt-1">Menghubungkan ke API Jadwal Sholat...</p>
+              </div>
+
+              <div class="h-px bg-white/20 my-4"></div>
+
+              <!-- Baris 5 Waktu Sholat Wajib -->
+              <div id="heroFivePrayers" class="grid grid-cols-5 gap-2 text-center">
+                <div class="bg-white/15 rounded-2xl py-3 px-1.5">
+                  <p class="text-xs text-sky-100">Subuh</p>
+                  <p class="text-base font-extrabold mt-1 tabular-nums">04:18</p>
+                </div>
+                <div class="bg-white/15 rounded-2xl py-3 px-1.5">
+                  <p class="text-xs text-sky-100">Dzuhur</p>
+                  <p class="text-base font-extrabold mt-1 tabular-nums">11:55</p>
+                </div>
+                <div class="bg-white/15 rounded-2xl py-3 px-1.5">
+                  <p class="text-xs text-sky-100">Ashar</p>
+                  <p class="text-base font-extrabold mt-1 tabular-nums">15:18</p>
+                </div>
+                <div class="bg-white/15 rounded-2xl py-3 px-1.5">
+                  <p class="text-xs text-sky-100">Maghrib</p>
+                  <p class="text-base font-extrabold mt-1 tabular-nums">18:04</p>
+                </div>
+                <div class="bg-white/15 rounded-2xl py-3 px-1.5">
+                  <p class="text-xs text-sky-100">Isya</p>
+                  <p class="text-base font-extrabold mt-1 tabular-nums">19:18</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Strip Aksen Warna-Warni Tepi Kanan -->
+            <div class="hero-right-stripes shrink-0">
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <!-- Bagian Footer Putih Menyatu di Bawah Hero Card -->
+          <div class="bg-white px-5 py-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-16 h-16 rounded-2xl bg-[#0077E6]/10 border border-[#0077E6]/20 text-[#0077E6] flex items-center justify-center shrink-0">
+                <i class="fa-regular fa-clock text-2xl"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-400">WAKTU SHOLAT & IMSAKIYAH</p>
+                <p class="text-sm font-extrabold text-[#005BB5] truncate">
+                  Wilayah Caringin • Kab. Sukabumi
+                </p>
+              </div>
+            </div>
+            <button onclick="navigateTo('jadwal')" class="shrink-0 bg-white hover:bg-[#0077E6]/10 text-[#0077E6] border border-[#0077E6]/30 text-sm font-extrabold px-5 py-3 rounded-2xl shadow-2xs transition">
+              Detail Sholat
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. KARTU MENU NAVIGASI UTAMA (GRID 4 KOLOM DENGAN IKON SVG ISLAMI) -->
+        <section class="bg-white rounded-[2rem] p-5 shadow-sm border border-slate-100">
+          <div class="flex items-center justify-between mb-6 px-1">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-[#005BB5]">
+              MENU NAVIGASI UTAMA
+            </h2>
+            <span class="text-xs font-semibold text-slate-400">
+              Caringin Sukabumi
+            </span>
+          </div>
+
+          <div class="grid grid-cols-4 gap-y-8 gap-x-3">
+            ${menuItems.map(item => `
+              <button onclick="navigateTo('${item.id}')" class="flex flex-col items-center text-center group focus:outline-none">
+                <div class="relative w-24 h-24 rounded-[1.8rem] ${item.bg} flex items-center justify-center shadow-sm group-hover:scale-105 group-active:scale-95 transition-transform">
+                  ${item.svg}
+                  ${item.locked ? `
+                    <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-700 text-white text-[9px] flex items-center justify-center shadow-xs border-2 border-white">
+                      <i class="fa-solid fa-lock"></i>
+                    </span>
+                  ` : ''}
+                </div>
+                <span class="mt-3 text-sm font-bold text-slate-700 leading-tight line-clamp-2 px-0.5">
+                  ${item.label}
+                </span>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- 3. KARTU PENGUMUMAN TERBARU -->
+        <section onclick="navigateTo('pengumuman')" class="cursor-pointer bg-white rounded-3xl p-4 shadow-xs border border-slate-100 hover:border-[#0077E6]/30 transition">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1 bg-[#e11d48] text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg">
+                <i class="fa-solid fa-thumbtack text-[9px]"></i> PENTING
+              </span>
+              <span class="text-xs font-bold text-slate-500">Pengumuman Terbaru</span>
+            </div>
+            <span class="text-xs font-extrabold text-[#0077E6] hover:underline">Arsip</span>
+          </div>
+
+          <h3 class="font-extrabold text-sm text-[#005BB5] leading-snug">
+            ${latestAnnouncement.judul}
+          </h3>
+          <p class="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+            ${latestAnnouncement.isi}
+          </p>
+        </section>
+      `;
+
+      // Fetch Jadwal Sholat Kab. Sukabumi (ID 1221) untuk Hero Card
+      fetchSukabumiPrayerSummary();
+    }
+
+    async function fetchSukabumiPrayerSummary() {
+      const mainEl = document.getElementById('heroNextPrayerMain');
+      const fiveEl = document.getElementById('heroFivePrayers');
+      if (!mainEl || !fiveEl) return;
+
+      const fallbackJadwal = {
+        tanggal: new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        imsak: "04:08",
+        subuh: "04:18",
+        dzuhur: "11:55",
+        ashar: "15:18",
+        maghrib: "18:04",
+        isya: "19:18"
+      };
+
+      let j = fallbackJadwal;
+
+      try {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const key = `${yyyy}-${mm}-${dd}`;
+
+        if (!apiCache.jadwal || apiCache.jadwal.key !== key) {
+          const res = await fetch(`https://api.myquran.com/v2/sholat/jadwal/1221/${yyyy}/${mm}/${dd}`);
+          const json = await res.json();
+          if (json && json.status) {
+            apiCache.jadwal = { key, data: json.data };
+          }
+        }
+
+        if (apiCache.jadwal) {
+          j = apiCache.jadwal.data.jadwal;
+        }
+      } catch (e) {}
+
+      // Tentukan waktu sholat berikutnya berdasarkan jam perangkat saat ini
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const schedule = [
+        { name: 'Subuh', time: j.subuh },
+        { name: 'Dzuhur', time: j.dzuhur },
+        { name: 'Ashar', time: j.ashar },
+        { name: 'Maghrib', time: j.maghrib },
+        { name: 'Isya', time: j.isya }
+      ];
+
+      let nextPrayer = { name: 'Subuh (Besok)', time: j.subuh, rawName: 'Subuh' };
+      for (const item of schedule) {
+        const [hh, mm] = item.time.split(':').map(Number);
+        if (hh * 60 + mm > nowMinutes) {
+          nextPrayer = { name: item.name, time: item.time, rawName: item.name };
+          break;
+        }
+      }
+
+      mainEl.innerHTML = `
+        <div class="flex items-baseline gap-2.5 flex-wrap">
+          <span class="text-[28px] font-extrabold tracking-tight leading-tight tabular-nums">${nextPrayer.time} <span class="text-sm font-bold text-sky-100">WIB</span></span>
+          <span class="text-xs font-extrabold text-[#005BB5] bg-amber-300 px-2.5 py-0.5 rounded-lg shadow-2xs">
+            Menuju ${nextPrayer.name}
+          </span>
+        </div>
+        <p class="text-[11px] text-sky-100 mt-1">${j.tanggal} • Imsak ${j.imsak}</p>
+      `;
+
+      fiveEl.innerHTML = schedule.map(s => {
+        const isNext = s.name === nextPrayer.rawName;
+        return `
+          <div class="${isNext ? 'bg-amber-300/25 border border-amber-300/70' : 'bg-white/15'} rounded-xl py-1.5 px-1 transition">
+            <p class="text-[10px] ${isNext ? 'text-amber-200 font-bold' : 'text-sky-100'}">${s.name}</p>
+            <p class="text-xs font-extrabold mt-0.5 tabular-nums ${isNext ? 'text-white' : ''}">${s.time}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. MENU: JADWAL SHOLAT (API MYQURAN KAB. SUKABUMI ID 1221)
+    // =========================================================================
+    async function renderJadwalSholat(container) {
+      container.innerHTML = `
+        ${subPageHeader("Jadwal Sholat Hari Ini", "Kab. Sukabumi & Caringin (API MyQuran)")}
+        <div class="bg-white rounded-3xl p-8 text-center border border-blue-100">
+          <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700 mb-2"></i>
+          <p class="text-xs text-slate-500">Mengambil jadwal sholat Kab. Sukabumi...</p>
+        </div>
+      `;
+
+      let jadwalData = null;
+      try {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        const res = await fetch(`https://api.myquran.com/v2/sholat/jadwal/1221/${yyyy}/${mm}/${dd}`);
+        const json = await res.json();
+        if (json && json.status) jadwalData = json.data;
+      } catch (e) {}
+
+      // Fallback rapi jika API sedang offline
+      const lokasi = jadwalData ? jadwalData.lokasi : "KAB. SUKABUMI";
+      const j = jadwalData ? jadwalData.jadwal : {
+        tanggal: new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        imsak: "04:08", subuh: "04:18", dhuha: "06:06", dzuhur: "11:55", ashar: "15:18", maghrib: "18:04", isya: "19:18"
+      };
+
+      const times = [
+        { nama: "Imsak", jam: j.imsak, icon: "fa-cloud-moon", bg: "bg-indigo-50 text-indigo-600" },
+        { nama: "Subuh", jam: j.subuh, icon: "fa-sun", bg: "bg-sky-50 text-sky-600" },
+        { nama: "Dhuha", jam: j.dhuha || "06:05", icon: "fa-sun", bg: "bg-amber-50 text-amber-600" },
+        { nama: "Dzuhur", jam: j.dzuhur, icon: "fa-sun", bg: "bg-blue-50 text-blue-700" },
+        { nama: "Ashar", jam: j.ashar, icon: "fa-cloud-sun", bg: "bg-orange-50 text-orange-600" },
+        { nama: "Maghrib", jam: j.maghrib, icon: "fa-moon", bg: "bg-rose-50 text-rose-600" },
+        { nama: "Isya", jam: j.isya, icon: "fa-star-and-crescent", bg: "bg-purple-50 text-purple-600" }
+      ];
+
+      container.innerHTML = `
+        ${subPageHeader("Jadwal Sholat", `${lokasi} • Caringin Sukabumi`)}
+
+        <div class="bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] rounded-3xl p-5 text-white shadow-md">
+          <span class="inline-block bg-white/20 text-[10px] font-bold px-2.5 py-1 rounded-full mb-2">
+            <i class="fa-solid fa-location-dot mr-1 text-amber-300"></i> ${lokasi} (ID: 1221)
+          </span>
+          <h3 class="text-lg font-extrabold">Waktu Sholat & Imsakiyah</h3>
+          <p class="text-xs text-sky-100 mt-0.5">${j.tanggal}</p>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-[#0077E6]/20 divide-y divide-slate-100 overflow-hidden shadow-xs">
+          ${times.map(t => `
+            <div class="px-5 py-3.5 flex items-center justify-between hover:bg-[#0077E6]/5 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl ${t.bg} flex items-center justify-center text-base">
+                  <i class="fa-solid ${t.icon}"></i>
+                </div>
+                <div>
+                  <p class="font-bold text-sm text-[#005BB5]">${t.nama}</p>
+                  <p class="text-[11px] text-slate-400">Waktu Indonesia Barat</p>
+                </div>
+              </div>
+              <span class="text-base font-extrabold text-[#0077E6] bg-[#0077E6]/10 px-3.5 py-1.5 rounded-xl tabular-nums">
+                ${t.jam} WIB
+              </span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. MENU: Q.S. AR-RAHMAN (API EQURAN.ID SURAH 55 + AUDIO MURATTAL)
+    // =========================================================================
+    async function renderArRahman(container) {
+      container.innerHTML = `
+        ${subPageHeader("Q.S. Ar-Rahman", "Surah ke-55 • 78 Ayat • Makkiyah")}
+        <div class="bg-white rounded-3xl p-8 text-center border border-blue-100">
+          <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700 mb-2"></i>
+          <p class="text-xs text-slate-500">Memuat Q.S. Ar-Rahman dari API eQuran.id...</p>
+        </div>
+      `;
+
+      try {
+        if (!apiCache.arrahman) {
+          const res = await fetch('https://equran.id/api/v2/surat/55');
+          const json = await res.json();
+          apiCache.arrahman = json.data;
+        }
+        const surah = apiCache.arrahman;
+        const audioUrl = surah.audioFull['05'] || Object.values(surah.audioFull)[0];
+
+        container.innerHTML = `
+          ${subPageHeader("Q.S. Ar-Rahman", `${surah.tempatTurun} • ${surah.jumlahAyat} Ayat`)}
+
+          <div class="bg-gradient-to-br from-[#005BB5] to-[#0077E6] rounded-3xl p-5 text-white shadow-md">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Surah ke-55</span>
+                <h3 class="text-xl font-extrabold mt-1">${surah.namaLatin} (${surah.arti})</h3>
+              </div>
+              <p class="font-arab text-3xl font-bold">${surah.nama}</p>
+            </div>
+            ${audioUrl ? `
+              <div class="mt-3 pt-3 border-t border-white/20">
+                <p class="text-[10px] text-sky-100 font-semibold mb-1"><i class="fa-solid fa-volume-high mr-1"></i> Audio Murattal Full Surah</p>
+                <audio controls class="w-full h-8"><source src="${audioUrl}" type="audio/mpeg"></audio>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="bg-white rounded-2xl py-3.5 px-4 text-center border border-blue-100">
+            <p class="font-arab text-2xl text-[#0f2952] font-bold">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</p>
+          </div>
+
+          <div class="space-y-3">
+            ${surah.ayat.map(a => `
+              <div class="bg-white rounded-2xl p-4 border border-blue-100 shadow-2xs">
+                <div class="flex items-start justify-between gap-3 mb-2">
+                  <span class="w-7 h-7 rounded-xl bg-blue-50 text-blue-800 font-bold text-xs flex items-center justify-center shrink-0">${a.nomorAyat}</span>
+                  <p class="font-arab text-2xl text-right text-slate-900 leading-loose flex-1" dir="rtl">${a.teksArab}</p>
+                </div>
+                <p class="text-[11px] font-semibold text-blue-700 mb-1">${a.teksLatin}</p>
+                <p class="text-xs text-slate-600 leading-relaxed">${a.teksIndonesia}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } catch (e) {
+        container.innerHTML = `
+          ${subPageHeader("Q.S. Ar-Rahman", "Surah ke-55")}
+          <div class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-xs">Gagal memuat Q.S. Ar-Rahman. Periksa koneksi internet Anda.</div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 7. MENU: AL-QUR'AN 114 SURAH (API EQURAN.ID)
+    // =========================================================================
+    async function renderAlQuran(container) {
+      container.innerHTML = `
+        ${subPageHeader("Al-Qur'an Digital", "114 Surah Lengkap (API eQuran.id)")}
+        <div class="bg-white rounded-3xl p-8 text-center border border-blue-100">
+          <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700 mb-2"></i>
+          <p class="text-xs text-slate-500">Memuat daftar 114 Surah...</p>
+        </div>
+      `;
+
+      try {
+        if (!apiCache.surahList) {
+          const res = await fetch('https://equran.id/api/v2/surat');
+          const json = await res.json();
+          apiCache.surahList = json.data;
+        }
+
+        container.innerHTML = `
+          ${subPageHeader("Al-Qur'an 30 Juz", "114 Surah & Terjemahan")}
+
+          <div class="bg-white rounded-2xl p-3 border border-blue-100 space-y-2.5">
+            <div class="relative">
+              <i class="fa-solid fa-search absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+              <input type="text" onkeyup="filterQuranList(this.value)" placeholder="Cari nama surah atau nomor..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+            <div class="flex gap-1.5 overflow-x-auto pb-1">
+              <button onclick="openSurahDetail(36)" class="shrink-0 px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold">Yasin</button>
+              <button onclick="openSurahDetail(55)" class="shrink-0 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold">Ar-Rahman</button>
+              <button onclick="openSurahDetail(56)" class="shrink-0 px-3 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold">Al-Waqi'ah</button>
+              <button onclick="openSurahDetail(67)" class="shrink-0 px-3 py-1 rounded-lg bg-purple-50 text-purple-700 text-[11px] font-bold">Al-Mulk</button>
+              <button onclick="openSurahDetail(18)" class="shrink-0 px-3 py-1 rounded-lg bg-sky-50 text-sky-700 text-[11px] font-bold">Al-Kahfi</button>
+            </div>
+          </div>
+
+          <div id="quranListContainer" class="space-y-2.5">
+            ${buildQuranCards(apiCache.surahList)}
+          </div>
+        `;
+      } catch (e) {
+        container.innerHTML = `${subPageHeader("Al-Qur'an", "Error")}<div class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-xs">Gagal memuat daftar surah.</div>`;
+      }
+    }
+
+    function buildQuranCards(list) {
+      return list.map(s => `
+        <div onclick="openSurahDetail(${s.nomor})" class="cursor-pointer bg-white rounded-2xl p-3.5 border border-blue-100 hover:border-blue-400 transition flex items-center justify-between shadow-2xs">
+          <div class="flex items-center gap-3">
+            <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-800 font-extrabold text-xs flex items-center justify-center shrink-0">
+              ${s.nomor}
+            </span>
+            <div>
+              <h4 class="font-bold text-sm text-[#0f2952]">${s.namaLatin}</h4>
+              <p class="text-[11px] text-slate-400">${s.arti} • ${s.jumlahAyat} Ayat</p>
+            </div>
+          </div>
+          <span class="font-arab text-xl font-bold text-blue-800">${s.nama}</span>
+        </div>
+      `).join('');
+    }
+
+    function filterQuranList(q) {
+      const term = q.toLowerCase().trim();
+      const filtered = apiCache.surahList.filter(s => s.namaLatin.toLowerCase().includes(term) || s.arti.toLowerCase().includes(term) || String(s.nomor) === term);
+      document.getElementById('quranListContainer').innerHTML = buildQuranCards(filtered);
+    }
+
+    async function openSurahDetail(nomor) {
+      const container = document.getElementById('mainContent');
+      container.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center border border-blue-100"><i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700"></i></div>`;
+      try {
+        const res = await fetch(`https://equran.id/api/v2/surat/${nomor}`);
+        const { data: surah } = await res.json();
+        const audioUrl = surah.audioFull['05'] || Object.values(surah.audioFull)[0];
+
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-3.5 border border-blue-100 flex items-center justify-between gap-2">
+            <button onclick="navigateTo('alquran')" class="inline-flex items-center gap-2 text-xs font-extrabold text-blue-800">
+              <i class="fa-solid fa-arrow-left"></i> Daftar Surah
+            </button>
+            <span class="text-xs font-bold text-slate-400">Surah ke-${surah.nomor}</span>
+          </div>
+
+          <div class="bg-gradient-to-br from-[#005BB5] to-[#0077E6] rounded-3xl p-5 text-white shadow-md">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-lg font-extrabold">${surah.namaLatin} (${surah.arti})</h3>
+                <p class="text-xs text-sky-100">${surah.tempatTurun} • ${surah.jumlahAyat} Ayat</p>
+              </div>
+              <p class="font-arab text-3xl font-bold">${surah.nama}</p>
+            </div>
+            ${audioUrl ? `<audio controls class="w-full h-8 mt-3"><source src="${audioUrl}" type="audio/mpeg"></audio>` : ''}
+          </div>
+
+          <div class="space-y-3">
+            ${surah.ayat.map(a => `
+              <div class="bg-white rounded-2xl p-4 border border-blue-100">
+                <div class="flex items-start justify-between gap-3 mb-2">
+                  <span class="w-7 h-7 rounded-xl bg-blue-50 text-blue-800 font-bold text-xs flex items-center justify-center shrink-0">${a.nomorAyat}</span>
+                  <p class="font-arab text-2xl text-right text-slate-900 leading-loose flex-1" dir="rtl">${a.teksArab}</p>
+                </div>
+                <p class="text-[11px] font-semibold text-blue-700 mb-1">${a.teksLatin}</p>
+                <p class="text-xs text-slate-600 leading-relaxed">${a.teksIndonesia}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } catch (e) {
+        navigateTo('alquran');
+      }
+    }
+
+    // =========================================================================
+    // 8. MENU: ASMAUL HUSNA (API PUBLIK)
+    // =========================================================================
+    async function renderAsmaulHusna(container) {
+      container.innerHTML = `
+        ${subPageHeader("Asmaul Husna", "99 Nama Allah yang Maha Indah")}
+        <div class="bg-white rounded-3xl p-8 text-center border border-blue-100">
+          <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700 mb-2"></i>
+          <p class="text-xs text-slate-500">Memuat 99 Asmaul Husna...</p>
+        </div>
+      `;
+
+      try {
+        if (!apiCache.asmaul) {
+          const res = await fetch('https://asmaul-husna-api.vercel.app/api/all');
+          const json = await res.json();
+          apiCache.asmaul = json.data || json;
+        }
+
+        container.innerHTML = `
+          ${subPageHeader("Asmaul Husna", "99 Nama Allah SWT & Artinya")}
+
+          <div class="bg-white rounded-2xl p-3 border border-blue-100">
+            <div class="relative">
+              <i class="fa-solid fa-search absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+              <input type="text" onkeyup="filterAsmaul(this.value)" placeholder="Cari Asmaul Husna..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+            </div>
+          </div>
+
+          <div id="asmaulListContainer" class="grid grid-cols-2 gap-3">
+            ${buildAsmaulCards(apiCache.asmaul)}
+          </div>
+        `;
+      } catch (e) {
+        container.innerHTML = `${subPageHeader("Asmaul Husna", "Error")}<div class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-xs">Gagal memuat Asmaul Husna.</div>`;
+      }
+    }
+
+    function buildAsmaulCards(list) {
+      return list.map(item => `
+        <div class="bg-white rounded-2xl p-4 border border-blue-100 text-center shadow-2xs">
+          <span class="inline-block text-[10px] font-extrabold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">#${item.urutan}</span>
+          <p class="font-arab text-2xl font-bold text-[#0f2952] my-2" dir="rtl">${item.arab}</p>
+          <h4 class="font-bold text-xs text-slate-800">${item.latin}</h4>
+          <p class="text-[11px] text-slate-500 mt-1 leading-snug">${item.arti}</p>
+        </div>
+      `).join('');
+    }
+
+    function filterAsmaul(q) {
+      const term = q.toLowerCase().trim();
+      const filtered = apiCache.asmaul.filter(i => i.latin.toLowerCase().includes(term) || i.arti.toLowerCase().includes(term) || String(i.urutan) === term);
+      document.getElementById('asmaulListContainer').innerHTML = buildAsmaulCards(filtered);
+    }
+
+    // =========================================================================
+    // 9. MENU: DZIKIR DAN DO'A (API PUBLIK + TASBIH DIGITAL)
+    // =========================================================================
+    async function renderDzikirDoa(container) {
+      container.innerHTML = `
+        ${subPageHeader("Dzikir dan Do'a", "Kumpulan Do'a Harian & Tasbih Digital")}
+        <div class="bg-white rounded-3xl p-8 text-center border border-blue-100">
+          <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700 mb-2"></i>
+          <p class="text-xs text-slate-500">Memuat bacaan dzikir & do'a...</p>
+        </div>
+      `;
+
+      try {
+        if (!apiCache.doa) {
+          const res = await fetch('https://doa-doa-api-ahmadramadhan.fly.dev/api');
+          apiCache.doa = await res.json();
+        }
+
+        container.innerHTML = `
+          ${subPageHeader("Dzikir dan Do'a", "Tasbih Digital & Do'a Sehari-hari")}
+
+          <!-- Mini Tasbih Digital Card -->
+          <div class="bg-gradient-to-br from-[#005BB5] to-[#0077E6] rounded-3xl p-5 text-white shadow-md">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full">
+                <i class="fa-solid fa-fingerprint mr-1 text-amber-300"></i> Tasbih Digital
+              </span>
+              <button onclick="resetTasbih()" class="text-[11px] text-sky-100 hover:text-white underline">Reset</button>
+            </div>
+            <div class="flex items-center justify-between gap-4 my-2">
+              <div>
+                <p id="tasbihVal" class="text-4xl font-extrabold tabular-nums">${state.tasbihCount}</p>
+                <p class="text-[11px] text-sky-100 mt-0.5">Target: ${state.tasbihTarget}x dzikir</p>
+              </div>
+              <button onclick="tapTasbih()" class="px-5 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-[#005BB5] font-extrabold text-xs shadow-md transition">
+                <i class="fa-solid fa-hand-pointer mr-1"></i> Hitung Dzikir
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3 border border-blue-100">
+            <input type="text" onkeyup="filterDoa(this.value)" placeholder="Cari do'a (tidur, makan, orang tua, keluar rumah)..." class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+          </div>
+
+          <div id="doaListContainer" class="space-y-3">
+            ${buildDoaCards(apiCache.doa)}
+          </div>
+        `;
+      } catch (e) {
+        container.innerHTML = `${subPageHeader("Dzikir & Do'a", "Error")}<div class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-xs">Gagal memuat data do'a.</div>`;
+      }
+    }
+
+    function buildDoaCards(list) {
+      return list.map((d, idx) => `
+        <div class="bg-white rounded-2xl p-4 border border-blue-100 shadow-2xs">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="w-6 h-6 rounded-lg bg-blue-700 text-white text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+            <h4 class="font-extrabold text-xs text-[#0f2952]">${d.doa}</h4>
+          </div>
+          <p class="font-arab text-2xl text-right text-slate-900 leading-loose my-2" dir="rtl">${d.ayat}</p>
+          <p class="text-[11px] font-semibold text-blue-700 italic mb-1">${d.latin}</p>
+          <p class="text-xs text-slate-600 leading-relaxed">"${d.artinya}"</p>
+        </div>
+      `).join('');
+    }
+
+    function filterDoa(q) {
+      const term = q.toLowerCase().trim();
+      const filtered = apiCache.doa.filter(d => d.doa.toLowerCase().includes(term) || d.artinya.toLowerCase().includes(term));
+      document.getElementById('doaListContainer').innerHTML = buildDoaCards(filtered);
+    }
+
+    function tapTasbih() {
+      state.tasbihCount += 1;
+      saveState();
+      const el = document.getElementById('tasbihVal');
+      if (el) el.textContent = state.tasbihCount;
+      if (state.tasbihCount === state.tasbihTarget) {
+        showToast(`Alhamdulillah, dzikir ${state.tasbihTarget}x selesai!`);
+      }
+    }
+
+    function resetTasbih() {
+      state.tasbihCount = 0;
+      saveState();
+      const el = document.getElementById('tasbihVal');
+      if (el) el.textContent = 0;
+    }
+
+    // =========================================================================
+    // 10. MENU: DATA JAMAAH
+    // =========================================================================
+    let jamaahFilter = '';
+    function renderDataJamaah(container) {
+      if (!currentUser) {
+        container.innerHTML = `${subPageHeader('Data Jamaah','Data tersimpan aman di Supabase')}<div class="bg-white rounded-3xl p-5 border border-blue-100 text-center"><i class="fa-solid fa-lock text-2xl text-blue-700"></i><p class="font-bold text-sm mt-2">Silakan masuk terlebih dahulu</p><p class="text-xs text-slate-500 mt-1">Data jamaah hanya dapat dibuka oleh akun yang memiliki izin.</p><button onclick="openRoleModal()" class="mt-4 px-5 py-2.5 rounded-xl bg-blue-700 text-white text-xs font-bold">Masuk Supabase</button></div>`;
+        return;
+      }
+      const term = jamaahFilter.toLowerCase();
+      const filtered = state.jamaah.filter(j => [j.nama,j.alamat,j.hp,j.member_no,j.sector].some(v => String(v||'').toLowerCase().includes(term)));
+      const groups = SECTOR_ORDER.map(sector=>({sector,items:filtered.filter(j=>j.sector===sector)})).filter(g=>g.items.length);
+      const unknown = filtered.filter(j=>!SECTOR_ORDER.includes(j.sector));
+      if (unknown.length) groups.push({sector:'Sektor lainnya',items:unknown});
+      container.innerHTML = `
+        ${subPageHeader('Data Jamaah',`Total ${state.jamaah.length} jamaah • ${groups.length} sektor`)}
+        <div class="bg-white rounded-2xl p-3 border border-blue-100"><input type="text" value="${jamaahFilter}" onkeyup="searchJamaah(this.value)" placeholder="Cari nama, nomor, alamat, atau sektor..." class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"></div>
+        ${state.isAdmin ? `<div class="bg-white rounded-3xl p-4 border border-blue-100"><h3 class="font-extrabold text-xs text-[#0f2952] mb-2.5">Tambah Jamaah Baru</h3><form onsubmit="addJamaah(event)" class="space-y-2.5"><input id="jNama" required placeholder="Nama lengkap" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><div class="grid grid-cols-2 gap-2"><input id="jAlamat" placeholder="Alamat" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><input id="jHp" placeholder="No. WhatsApp" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"></div><select id="jSector" required class="w-full px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">${SECTOR_ORDER.map(x=>`<option value="${x}">${x}</option>`).join('')}</select><select id="jStatus" class="w-full px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select><button class="w-full bg-blue-700 text-white font-bold text-xs rounded-xl py-2.5">Simpan ke Supabase</button></form></div>`:''}
+        <div class="flex items-center justify-between text-xs text-slate-500 px-1"><span>Data dikelompokkan sesuai sektor database</span><span>${filtered.length} data</span></div>
+        ${groups.map(g=>`<section class="space-y-2"><div class="flex items-center justify-between px-1"><h3 class="font-extrabold text-sm text-[#005BB5]">${g.sector}</h3><span class="text-[11px] font-bold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full">${g.items.length} jamaah</span></div><div class="space-y-2">${g.items.map(j=>`<div class="bg-white rounded-2xl p-3.5 border border-blue-100 flex items-center justify-between gap-2"><div class="min-w-0"><div class="flex items-center gap-2"><span class="text-[10px] font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">${j.member_no||'—'}</span><h4 class="font-bold text-sm text-[#0f2952] truncate">${j.nama}</h4></div><p class="text-[11px] text-slate-500 mt-1">${j.alamat||'Alamat belum diisi'}</p><p class="text-[11px] text-slate-400">${j.hp||''}</p></div><div class="flex flex-col items-end gap-1"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status==='AKTIF'?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}">${j.status}</span>${state.isAdmin?`<button onclick="removeJamaah('${j.id}')" class="text-[10px] text-rose-600 font-semibold">Hapus</button>`:''}</div></div>`).join('')}</div></section>`).join('')}
+        ${!groups.length?'<div class="bg-white rounded-2xl p-5 text-center text-xs text-slate-500">Tidak ada data yang cocok.</div>':''}`;
+    }
+    function searchJamaah(val){jamaahFilter=val;renderDataJamaah(document.getElementById('mainContent'));}
+    async function addJamaah(e){
+      e.preventDefault(); if(!state.isAdmin) return showToast('Akses pengurus diperlukan','danger');
+      const payload={member_no:'MT-'+Date.now().toString().slice(-9),name:document.getElementById('jNama').value.trim(),address:document.getElementById('jAlamat').value.trim()||null,phone:document.getElementById('jHp').value.trim()||null,sector:document.getElementById('jSector').value,status:document.getElementById('jStatus').value,created_by:currentUser.id};
+      const {error}=await supabase.from('jamaah').insert(payload);
+      if(error){showToast('Gagal menyimpan: '+error.message,'danger');return;}
+      await refreshAllData(); showToast('Data jamaah tersimpan di Supabase'); renderDataJamaah(document.getElementById('mainContent'));
+    }
+    async function removeJamaah(id){
+      if(!state.isAdmin||!confirm('Hapus data jamaah ini dari database?')) return;
+      const {error}=await supabase.from('jamaah').delete().eq('id',id);
+      if(error){showToast('Gagal menghapus: '+error.message,'danger');return;}
+      await refreshAllData(); showToast('Data jamaah dihapus'); renderDataJamaah(document.getElementById('mainContent'));
+    }
+
+    // =========================================================================
+    // 11. MENU: ABSENSI PERTEMUAN
+    // =========================================================================
+    function renderAbsensi(container) {
+      if (!currentUser) { container.innerHTML = `${subPageHeader('Absensi Jamaah','Rekap kehadiran dari Supabase')}<div class="bg-white rounded-2xl p-5 text-center text-xs">Silakan masuk melalui tombol akun untuk melihat absensi.</div>`; return; }
+      const record = state.absensiByDate[selectedAbsenDate] || {};
+      const total = state.jamaah.length;
+      const hadir = state.jamaah.filter(j => record[j.id] === 'Hadir').length;
+      const pct = total > 0 ? Math.round((hadir / total) * 100) : 0;
+
+      container.innerHTML = `
+        ${subPageHeader("Absensi Jamaah", "Rekap Kehadiran Pertemuan Kajian")}
+
+        <div class="bg-white rounded-3xl p-4 border border-blue-100 flex items-center justify-between gap-3">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Tanggal Kajian</label>
+            <input type="date" value="${selectedAbsenDate}" onchange="changeAbsenDate(this.value)" class="px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-xl text-xs font-extrabold text-blue-900">
+          </div>
+          <div class="text-right">
+            <p class="text-[10px] font-bold uppercase text-slate-400">Kehadiran</p>
+            <p class="text-lg font-extrabold text-blue-800">${hadir}/${total} <span class="text-xs text-emerald-600">(${pct}%)</span></p>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          ${state.jamaah.map(j => {
+            const st = record[j.id] || 'Belum';
+            return `
+              <div class="bg-white rounded-2xl p-4 border border-blue-100 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <h4 class="font-bold text-xs text-[#0f2952] truncate">${j.nama}</h4>
+                  <p class="text-[11px] text-slate-400 truncate">${j.alamat}</p>
+                </div>
+                <div class="flex gap-1.5 shrink-0">
+                  ${['Hadir', 'Izin', 'Alpa'].map(opt => {
+                    const active = st === opt;
+                    const cls = active
+                      ? (opt === 'Hadir' ? 'bg-emerald-600 text-white border-emerald-600' : opt === 'Izin' ? 'bg-amber-500 text-white border-amber-500' : 'bg-rose-600 text-white border-rose-600')
+                      : 'bg-slate-50 text-slate-500 border-slate-200';
+                    return `<button onclick="setAbsen('${j.id}', '${opt}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${cls}">${opt}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function changeAbsenDate(val) {
+      selectedAbsenDate = val;
+      renderAbsensi(document.getElementById('mainContent'));
+    }
+
+    async function setAbsen(id, st) {
+      if (!state.isAdmin) { showToast('Akses petugas absensi diperlukan','danger'); return; }
+      const agenda = state.agenda.find(x=>x.event_date===selectedAbsenDate);
+      if (!agenda) { showToast('Belum ada agenda pada tanggal ini. Buat agenda terlebih dahulu.','danger'); return; }
+      const status = st==='Hadir'?'hadir':st==='Izin'?'izin':'alpa';
+      const existing = attendanceRows.find(x=>x.agenda_id===agenda.id && x.jamaah_id===id);
+      const result = existing
+        ? await supabase.from('attendance').update({status,recorded_by:currentUser.id}).eq('id',existing.id)
+        : await supabase.from('attendance').insert({agenda_id:agenda.id,jamaah_id:id,status,recorded_by:currentUser.id});
+      if(result.error){showToast('Gagal menyimpan absensi: '+result.error.message,'danger');return;}
+      await refreshAllData(); renderAbsensi(document.getElementById('mainContent'));
+    }
+
+    // =========================================================================
+    // 12. MENU: AGENDA KEGIATAN
+    // =========================================================================
+    function renderAgenda(container) {
+      if (!currentUser) { container.innerHTML = `${subPageHeader('Agenda Kegiatan','Jadwal Majelis')}<div class="bg-white rounded-2xl p-5 text-center text-xs">Silakan masuk melalui akun Supabase untuk melihat agenda.</div>`; return; }
+      container.innerHTML = `
+        ${subPageHeader("Agenda Kegiatan", "Jadwal Kajian & Acara Majelis Sodikuna")}
+
+        ${state.isAdmin ? `
+          <div class="bg-white rounded-3xl p-4 border border-blue-100">
+            <h3 class="font-extrabold text-xs text-[#0f2952] mb-2.5">Tambah Agenda Baru</h3>
+            <form onsubmit="addAgenda(event)" class="space-y-2.5">
+              <input id="agJudul" type="text" required placeholder="Nama Kajian / Acara" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
+              <div class="grid grid-cols-2 gap-2">
+                <input id="agWaktu" type="text" required placeholder="Waktu (mis: Kamis, 19:30)" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
+                <input id="agPemateri" type="text" required placeholder="Pemateri / Ustadz" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
+              </div>
+              <button type="submit" class="w-full bg-blue-700 text-white font-bold text-xs rounded-xl py-2.5">Simpan Agenda</button>
+            </form>
+          </div>
+        ` : ''}
+
+        <div class="space-y-3">
+          ${state.agenda.map(a => `
+            <div class="bg-white rounded-3xl p-5 border border-blue-100 shadow-2xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="bg-blue-50 text-blue-700 text-[11px] font-extrabold px-3 py-1 rounded-full">
+                  <i class="fa-regular fa-clock mr-1"></i> ${a.waktu}
+                </span>
+                ${state.isAdmin ? `<button onclick="deleteAgenda('${a.id}')" class="text-rose-500 text-xs"><i class="fa-solid fa-trash"></i></button>` : ''}
+              </div>
+              <h4 class="font-extrabold text-sm text-[#0f2952]">${a.judul}</h4>
+              <p class="text-xs text-slate-500 mt-1.5"><i class="fa-solid fa-location-dot text-blue-600 mr-1"></i> ${a.tempat}</p>
+              <p class="text-xs text-slate-500 mt-0.5"><i class="fa-solid fa-user-tie text-blue-600 mr-1"></i> ${a.pemateri}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    async function addAgenda(e) {
+      e.preventDefault(); if(!state.isAdmin) return;
+      const {error}=await supabase.from('agenda').insert({title:document.getElementById('agJudul').value.trim(),event_date:new Date().toISOString().slice(0,10),event_time:document.getElementById('agWaktu').value.trim(),location:"Majelis Ta'lim Sodikuna Caringin",speaker:document.getElementById('agPemateri').value.trim(),created_by:currentUser.id});
+      if(error){showToast('Gagal menyimpan agenda: '+error.message,'danger');return;}
+      await refreshAllData(); showToast('Agenda tersimpan di Supabase'); renderAgenda(document.getElementById('mainContent'));
+    }
+    async function deleteAgenda(id) {
+      if(!state.isAdmin||!confirm('Hapus agenda ini?')) return;
+      const {error}=await supabase.from('agenda').delete().eq('id',id);
+      if(error){showToast('Gagal menghapus agenda: '+error.message,'danger');return;}
+      await refreshAllData(); renderAgenda(document.getElementById('mainContent'));
+    }
+
+    // =========================================================================
+    // 13. MENU: PENGUMUMAN
+    // =========================================================================
+    function renderPengumuman(container) {
+      if (!currentUser) { container.innerHTML = `${subPageHeader('Papan Pengumuman','Informasi Majelis')}<div class="bg-white rounded-2xl p-5 text-center text-xs">Silakan masuk melalui akun Supabase untuk melihat pengumuman.</div>`; return; }
+      container.innerHTML = `
+        ${subPageHeader("Papan Pengumuman", "Informasi & Maklumat Resmi Majelis")}
+
+        ${state.isAdmin ? `
+          <div class="bg-white rounded-3xl p-4 border border-blue-100">
+            <h3 class="font-extrabold text-xs text-[#0f2952] mb-2.5">Buat Pengumuman Baru</h3>
+            <form onsubmit="addPengumuman(event)" class="space-y-2.5">
+              <input id="pgJudul" type="text" required placeholder="Judul Pengumuman" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
+              <textarea id="pgIsi" rows="3" required placeholder="Isi pengumuman untuk jamaah..." class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"></textarea>
+              <div class="flex items-center justify-between">
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                  <input id="pgPenting" type="checkbox" checked class="rounded text-blue-700"> Label Penting
+                </label>
+                <button type="submit" class="bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-xl">Terbitkan</button>
+              </div>
+            </form>
+          </div>
+        ` : ''}
+
+        <div class="space-y-3">
+          ${state.pengumuman.map(p => `
+            <div class="bg-white rounded-3xl p-5 border border-blue-100 shadow-2xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="${p.penting ? 'bg-[#e11d48] text-white' : 'bg-blue-50 text-blue-700'} text-[10px] font-extrabold px-2.5 py-1 rounded-lg">
+                  ${p.penting ? 'PENTING' : 'INFORMASI'}
+                </span>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] text-slate-400">${p.tanggal}</span>
+                  ${state.isAdmin ? `<button onclick="deletePengumuman('${p.id}')" class="text-rose-500 text-xs"><i class="fa-solid fa-trash"></i></button>` : ''}
+                </div>
+              </div>
+              <h4 class="font-extrabold text-sm text-[#0f2952]">${p.judul}</h4>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${p.isi}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    async function addPengumuman(e) {
+      e.preventDefault(); if(!state.isAdmin) return;
+      const {error}=await supabase.from('announcements').insert({title:document.getElementById('pgJudul').value.trim(),body:document.getElementById('pgIsi').value.trim(),created_by:currentUser.id});
+      if(error){showToast('Gagal menerbitkan: '+error.message,'danger');return;}
+      await refreshAllData(); showToast('Pengumuman diterbitkan'); renderPengumuman(document.getElementById('mainContent'));
+    }
+    async function deletePengumuman(id) {
+      if(!state.isAdmin||!confirm('Hapus pengumuman ini?')) return;
+      const {error}=await supabase.from('announcements').delete().eq('id',id);
+      if(error){showToast('Gagal menghapus: '+error.message,'danger');return;}
+      await refreshAllData(); renderPengumuman(document.getElementById('mainContent'));
+    }
+
+    // =========================================================================
+    // 14. MENU: LAPORAN KAS MAJELIS
+    // =========================================================================
+    function renderLaporan(container) {
+      if (!currentUser || !['super_admin','ketua','bendahara'].includes(currentProfile?.role)) { container.innerHTML = `${subPageHeader('Laporan Kas Majelis','Transparansi keuangan')}<div class="bg-white rounded-2xl p-5 text-center text-xs">Laporan keuangan hanya dapat dibuka oleh Bendahara, Ketua, atau Super Admin setelah masuk.</div>`; return; }
+      const masuk = state.laporan.filter(l => l.jenis === 'Masuk').reduce((a, b) => a + Number(b.nominal), 0);
+      const keluar = state.laporan.filter(l => l.jenis === 'Keluar').reduce((a, b) => a + Number(b.nominal), 0);
+      const saldo = masuk - keluar;
+      const fmt = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+
+      container.innerHTML = `
+        ${subPageHeader("Laporan Kas Majelis", "Transparansi Infaq & Pengeluaran")}
+
+        <div class="bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] rounded-3xl p-5 text-white shadow-md">
+          <p class="text-xs text-sky-100">Saldo Kas Saat Ini</p>
+          <p class="text-2xl font-extrabold mt-0.5 tabular-nums">${fmt(saldo)}</p>
+          <div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/20 text-xs">
+            <div>
+              <p class="text-sky-100 text-[11px]">Total Pemasukan</p>
+              <p class="font-extrabold text-emerald-300">+${fmt(masuk)}</p>
+            </div>
+            <div>
+              <p class="text-sky-100 text-[11px]">Total Pengeluaran</p>
+              <p class="font-extrabold text-amber-300">-${fmt(keluar)}</p>
+            </div>
+          </div>
+        </div>
+
+        ${['super_admin','ketua','bendahara'].includes(currentProfile?.role) ? `
+          <div class="bg-white rounded-3xl p-4 border border-blue-100">
+            <h3 class="font-extrabold text-xs text-[#0f2952] mb-2.5">Catat Transaksi Kas</h3>
+            <form onsubmit="addLaporan(event)" class="space-y-2.5">
+              <input id="lpKet" type="text" required placeholder="Keterangan (mis: Infaq Pengajian)" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
+              <div class="grid grid-cols-2 gap-2">
+                <select id="lpJenis" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
+                  <option value="Masuk">Pemasukan (+)</option>
+                  <option value="Keluar">Pengeluaran (-)</option>
+                </select>
+                <input id="lpNominal" type="number" min="100" required placeholder="Nominal (Rp)" class="px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
+              </div>
+              <button type="submit" class="w-full bg-blue-700 text-white font-bold text-xs rounded-xl py-2.5">Simpan Transaksi</button>
+            </form>
+          </div>
+        ` : ''}
+
+        <div class="bg-white rounded-3xl border border-blue-100 divide-y divide-slate-100 overflow-hidden">
+          ${state.laporan.map(l => `
+            <div class="p-4 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-xs text-[#0f2952] truncate">${l.keterangan}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">${l.tanggal}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-extrabold tabular-nums ${l.jenis === 'Masuk' ? 'text-emerald-600' : 'text-rose-600'}">
+                  ${l.jenis === 'Masuk' ? '+' : '-'}${fmt(l.nominal)}
+                </span>
+                ${state.isAdmin ? `<button onclick="deleteLaporan('${l.id}')" class="text-slate-300 hover:text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    async function addLaporan(e) {
+      e.preventDefault(); if(!['super_admin','ketua','bendahara'].includes(currentProfile?.role)) return showToast('Akses bendahara/ketua diperlukan','danger');
+      const {error}=await supabase.from('finance').insert({transaction_date:new Date().toISOString().slice(0,10),description:document.getElementById('lpKet').value.trim(),type:document.getElementById('lpJenis').value==='Masuk'?'masuk':'keluar',amount:Number(document.getElementById('lpNominal').value),created_by:currentUser.id});
+      if(error){showToast('Gagal menyimpan transaksi: '+error.message,'danger');return;}
+      await refreshAllData(); showToast('Transaksi tersimpan di Supabase'); renderLaporan(document.getElementById('mainContent'));
+    }
+    async function deleteLaporan(id) {
+      if(!['super_admin','ketua','bendahara'].includes(currentProfile?.role)||!confirm('Hapus transaksi ini?')) return;
+      const {error}=await supabase.from('finance').delete().eq('id',id);
+      if(error){showToast('Gagal menghapus: '+error.message,'danger');return;}
+      await refreshAllData(); renderLaporan(document.getElementById('mainContent'));
+    }
+
+    // =========================================================================
+    // 15. MENU: DOKUMENTASI KEGIATAN
+    // =========================================================================
+    window.docsList = window.docsList || [];
+
+    function renderDokumentasi(container) {
+      if (!currentUser) { container.innerHTML = `${subPageHeader('Dokumentasi Kegiatan','Galeri Majelis')}<div class="bg-white rounded-2xl p-5 text-center text-xs">Silakan masuk untuk melihat dokumentasi.</div>`; return; }
+      container.innerHTML = `
+        ${subPageHeader("Dokumentasi Kegiatan", "Galeri Foto Majelis Ta'lim Sodikuna")}
+        <div class="space-y-4">
+          ${docsList.map(d => `
+            <div onclick="openDocModal('${d.id}')" class="cursor-pointer bg-white rounded-3xl overflow-hidden border border-blue-100 shadow-2xs hover:border-blue-300 transition">
+              <div class="h-44 bg-blue-950 relative">
+                <img src="${d.img}" alt="${d.judul}" onerror="this.src='https://placehold.co/600x350/0f2952/ffffff?text=Majelis+Sodikuna'" class="w-full h-full object-cover">
+                <span class="absolute bottom-3 left-3 bg-blue-900/85 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">${d.tanggal}</span>
+              </div>
+              <div class="p-4">
+                <h4 class="font-extrabold text-sm text-[#0f2952]">${d.judul}</h4>
+                <p class="text-xs text-slate-500 mt-1 line-clamp-2">${d.deskripsi}</p>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function openDocModal(id) {
+      const d = docsList.find(x => x.id === id);
+      if (!d) return;
+      document.getElementById('docModalImg').src = d.img;
+      document.getElementById('docModalDate').textContent = d.tanggal;
+      document.getElementById('docModalTitle').textContent = d.judul;
+      document.getElementById('docModalDesc').textContent = d.deskripsi;
+      const m = document.getElementById('docModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeDocModal() {
+      const m = document.getElementById('docModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 16. TAB PENGURUS (KONTAK & PROFIL MAJELIS CARINGIN SUKABUMI)
+    // =========================================================================
+    function renderPengurusPage(container) {
+      const pengurusList = [
+        { jabatan: "Pimpinan / Dewan Guru", nama: "Ust. H. Ridwan Kamiluddin", hp: "0812-8899-1122" },
+        { jabatan: "Ketua DKM / Majelis", nama: "H. Ahmad Syafi'i", hp: "0857-3344-5566" },
+        { jabatan: "Sekretaris & Administrasi", nama: "Bpk. Deden Kurniawan", hp: "0878-1122-3344" },
+        { jabatan: "Bendahara Kas Majelis", nama: "Hj. Siti Aminah", hp: "0813-2233-4455" }
+      ];
+
+      container.innerHTML = `
+        ${subPageHeader("Struktur Pengurus", "Majelis Ta'lim Sodikuna Caringin Sukabumi")}
+
+        <div class="bg-gradient-to-br from-[#005BB5] to-[#0077E6] rounded-3xl p-5 text-white shadow-md">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-2xl">
+              <i class="fa-solid fa-mosque"></i>
+            </div>
+            <div>
+              <h3 class="font-extrabold text-base">Majelis Ta'lim Sodikuna</h3>
+              <p class="text-xs text-sky-100">Kec. Caringin, Kabupaten Sukabumi, Jawa Barat</p>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-white/20 flex items-center justify-between text-xs">
+            <span>Status Mode Anda:</span>
+            <button onclick="openRoleModal()" class="bg-amber-400 text-[#005BB5] font-extrabold px-3 py-1 rounded-xl">
+              ${state.isAdmin ? 'Mode Pengurus Aktif' : 'Jamaah Umum'}
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          ${pengurusList.map(p => `
+            <div class="bg-white rounded-2xl p-4 border border-blue-100 flex items-center justify-between">
+              <div>
+                <p class="text-[10px] font-bold uppercase text-blue-600">${p.jabatan}</p>
+                <h4 class="font-extrabold text-sm text-[#0f2952] mt-0.5">${p.nama}</h4>
+                <p class="text-xs text-slate-500 mt-0.5">${p.hp}</p>
+              </div>
+              <a href="https://wa.me/62${p.hp.replace(/[^0-9]/g, '').replace(/^0/, '')}" target="_blank" class="w-10 h-10 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg transition">
+                <i class="fa-brands fa-whatsapp"></i>
+              </a>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // INIT ON LOAD
+    // =========================================================================
+    window.addEventListener('load', async function () {
+      // Render beranda lebih dahulu agar area konten tidak pernah kosong.
+      try { navigateTo('beranda'); } catch (err) { console.error('Render awal gagal', err); }
+      try {
+        await loadProfile();
+        if (currentUser) await refreshAllData();
+      } catch (err) {
+        console.error('Inisialisasi Supabase gagal:', err);
+        showToast('Data online belum termuat: ' + (err.message || 'periksa koneksi'), 'danger');
+      }
+      syncRoleUI();
+      try {
+        if (supabase && supabase.auth && typeof supabase.auth.onAuthStateChange === 'function') {
+          supabase.auth.onAuthStateChange(async (_event, session) => {
+            if (!session) { currentUser=null; currentProfile=null; state.isAdmin=false; }
+            else { currentUser=session.user; try { await loadProfile(); await refreshAllData(); } catch(err) { console.error(err); showToast('Data belum dapat diperbarui: ' + err.message, 'danger'); } }
+            syncRoleUI();
+            if (['jamaah','agenda','pengumuman','laporan','dokumentasi','absensi'].includes(currentRoute)) navigateTo(currentRoute);
+            else if (currentRoute === 'beranda') navigateTo('beranda');
+          });
+        }
+      } catch (err) { console.error('Pemantauan sesi gagal:', err); }
+      if (!supabaseClientAvailable) showToast('Mode tampilan aktif. Sambungan Supabase belum tersedia; menu tetap dapat dibuka.', 'danger');
+    });
+  </script>
+</body>
+</html>

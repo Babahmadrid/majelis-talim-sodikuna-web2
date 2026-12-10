@@ -1,0 +1,22 @@
+MAJELIS TA'LIM SODIKUNA - SUPABASE CONNECTED
+
+File utama: index.html
+Logo header: logo-yayasan-sodikuna.png
+Project Supabase: vmdjbfvowsytmftdgpqa
+
+Perbaikan versi ini:
+- Logo Yayasan Sodikuna digunakan langsung pada header.
+- Jika pustaka Supabase gagal dimuat dari CDN, halaman utama dan menu tetap dirender; fitur yang memerlukan database menunggu koneksi Supabase.
+
+Data yang terhubung:
+- Data Jamaah: public.jamaah, dikelompokkan berdasarkan kolom sector.
+- Agenda: public.agenda.
+- Absensi: public.attendance.
+- Pengumuman: public.announcements.
+- Laporan kas: public.finance (sesuai role).
+- Dokumentasi: public.documentation.
+
+Login menggunakan email dan kata sandi Supabase Auth. Role dibaca dari public.profiles.
+Sektor: Ikhwan, Caringin Lebak, Caringin Pasir, Pojok 1, Pojok 2, Kongsi 1, Kongsi 2, Bobojong, Undrus, BBS / Selaawi.
+
+Penting: unggah seluruh isi folder sodikuna_supabase ke Netlify, jangan hanya index.html, agar file logo tetap terbaca.
