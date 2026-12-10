@@ -653,11 +653,11 @@
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <div class="flex items-center gap-1.5 text-xs font-semibold text-sky-100">
                   <i class="fa-solid fa-mosque text-amber-300"></i>
-                  <span>Jadwal Sholat • Caringin Wetan</span>
+                  <span id="heroPrayerLocationTitle">Jadwal Sholat • Lokasi perangkat</span>
                 </div>
-                <span class="bg-white/20 backdrop-blur-xs border border-white/25 text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0">
-                  Caringin Wetan
-                </span>
+                <button id="refreshPrayerLocationBtn" type="button" onclick="refreshPrayerLocation()" class="bg-white/20 border border-white/25 text-[10px] font-bold px-2.5 py-1.5 rounded-full shrink-0" aria-label="Perbarui lokasi dan jadwal sholat">
+                  <i class="fa-solid fa-location-crosshairs mr-1"></i> Perbarui Lokasi
+                </button>
               </div>
 
               <!-- Highlight Waktu Sholat Berikutnya -->
@@ -753,57 +753,110 @@
       fetchSukabumiPrayerSummary();
     }
 
-    async function fetchSukabumiPrayerSummary() {
-      // renderBeranda dapat terpanggil dua kali saat halaman pertama dibuka.
-      // Gunakan satu permintaan saja agar tampilan jadwal tidak berkedip.
-      if (apiCache.jadwalRequestInFlight) return;
-      apiCache.jadwalRequestInFlight = true;
-      const now=new Date();
-      const dateKey=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
-      try {
-        if(!apiCache.jadwal||apiCache.jadwal.key!==dateKey){
-          let cityId=apiCache.sukabumiCityId;
-          if(!cityId){
-            const locRes=await fetch('https://api.myquran.com/v3/sholat/kabkota/find/sukabumi');
-            if(!locRes.ok)throw new Error('Pencarian wilayah Sukabumi gagal ('+locRes.status+')');
-            const locJson=await locRes.json();
-            const locations=Array.isArray(locJson.data)?locJson.data:[locJson.data].filter(Boolean);
-            const city=locations.find(x=>/KAB\.?\s*SU KABUMI|KABUPATEN SUKABUMI/i.test(JSON.stringify(x).replace(/_/g,' ')));
-            cityId=city&&(city.id||city.ID);
-            if(!cityId)throw new Error('ID Kabupaten Sukabumi tidak ditemukan dari API');
-            apiCache.sukabumiCityId=cityId;
-          }
-          const res=await fetch('https://api.myquran.com/v3/sholat/jadwal/'+encodeURIComponent(cityId)+'/'+dateKey+'?tz=Asia%2FJakarta');
-          if(!res.ok)throw new Error('API jadwal merespons '+res.status);
-          const json=await res.json();
-          const data=json.data||{};
-          const raw=data.jadwal||{};
-          const day=raw[dateKey]||raw;
-          if(!json.status||!day.subuh||!day.dzuhur||!day.ashar||!day.maghrib||!day.isya)throw new Error(json.message||'Format jadwal tidak lengkap');
-          apiCache.jadwal={key:dateKey,data:day};
-        }
-        const mainEl=document.getElementById('heroNextPrayerMain');
-        const fiveEl=document.getElementById('heroFivePrayers');
-        if (!mainEl || !fiveEl) return;
-        const j=apiCache.jadwal.data;
-        const mins=now.getHours()*60+now.getMinutes();
-        const items=[{name:'Subuh',time:j.subuh},{name:'Dzuhur',time:j.dzuhur},{name:'Ashar',time:j.ashar},{name:'Maghrib',time:j.maghrib},{name:'Isya',time:j.isya}];
-        let next={name:'Subuh (Besok)',time:j.subuh,rawName:'Subuh'};
-        for(const item of items){const hm=String(item.time).slice(0,5).split(':').map(Number);if(hm[0]*60+hm[1]>mins){next={name:item.name,time:item.time,rawName:item.name};break;}}
-        mainEl.innerHTML='<div class="flex items-baseline gap-2.5 flex-wrap"><span class="text-[36px] font-extrabold tracking-tight leading-tight tabular-nums">'+next.time+' <span class="text-sm font-bold text-sky-100">WIB</span></span><span class="text-xs font-extrabold text-[#005BB5] bg-amber-300 px-2.5 py-0.5 rounded-lg">Menuju '+next.name+'</span></div><p class="text-[11px] text-sky-100 mt-1">'+now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' • Caringin Wetan, Kab. Sukabumi</p>';
-        fiveEl.innerHTML=items.map(item=>'<div class="'+(item.name===next.rawName?'bg-amber-300/25 border border-amber-300/70':'bg-white/15')+' rounded-xl py-1.5 px-1"><p class="text-[10px] text-sky-100">'+item.name+'</p><p class="text-xs font-extrabold mt-0.5 tabular-nums">'+item.time+'</p></div>').join('');
-      }catch(err){
-        console.error('Jadwal sholat gagal dimuat:',err);
-        const mainEl=document.getElementById('heroNextPrayerMain');
-        const fiveEl=document.getElementById('heroFivePrayers');
-        if (mainEl && fiveEl) {
-          mainEl.innerHTML='<div class="text-sm font-bold">Jadwal sholat belum dapat dimuat</div><p class="text-[11px] text-sky-100 mt-1">Silakan coba lagi beberapa saat.</p>';
-          fiveEl.innerHTML=['Subuh','Dzuhur','Ashar','Maghrib','Isya'].map(n=>'<div class="bg-white/15 rounded-xl py-2 px-1"><p class="text-[10px] text-sky-100">'+n+'</p><p class="text-xs font-bold">--:--</p></div>').join('');
-        }
-      } finally {
-        apiCache.jadwalRequestInFlight = false;
-      }
+    const PRAYER_LOCATION_KEY = 'sodikuna_prayer_location_v1';
+    let prayerLocation = null;
+    let prayerLocationReady = false;
+
+    function getDevicePosition() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error('Browser tidak mendukung lokasi perangkat.'));
+        navigator.geolocation.getCurrentPosition(
+          pos => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+          err => reject(new Error(err.code === 1 ? 'Izin lokasi ditolak. Izinkan lokasi di pengaturan browser.' : 'Lokasi perangkat tidak dapat dibaca.')),
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 }
+        );
+      });
     }
+
+    async function describePrayerLocation(coords) {
+      try {
+        const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(coords.latitude)+'&lon='+encodeURIComponent(coords.longitude)+'&zoom=10&accept-language=id';
+        const res=await fetch(url,{headers:{'Accept':'application/json'}});
+        if(!res.ok) throw new Error('Geocoding gagal');
+        const data=await res.json();
+        const a=data.address||{};
+        const area=a.village||a.suburb||a.town||a.city_district||a.city||a.county||a.state_district||a.state;
+        return area ? [area,a.city||a.regency||a.state_district||a.state].filter((v,i,x)=>v&&x.indexOf(v)===i).join(', ') : 'Lokasi perangkat';
+      } catch(e) { return 'Lokasi perangkat'; }
+    }
+
+    async function loadPrayerTimesForLocation(coords, locationName) {
+      const now=new Date();
+      const dateKey=[String(now.getDate()).padStart(2,'0'),String(now.getMonth()+1).padStart(2,'0'),now.getFullYear()].join('-');
+      const url='https://api.aladhan.com/v1/timings/'+dateKey+'?latitude='+encodeURIComponent(coords.latitude)+'&longitude='+encodeURIComponent(coords.longitude)+'&method=20&timezonestring='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Jakarta');
+      const res=await fetch(url);
+      if(!res.ok) throw new Error('Layanan jadwal sholat merespons '+res.status);
+      const json=await res.json();
+      const t=json&&json.data&&json.data.timings;
+      if(!t||!t.Fajr||!t.Dhuhr||!t.Asr||!t.Maghrib||!t.Isha) throw new Error('Data waktu sholat dari layanan tidak lengkap');
+      return {key:now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'),data:{subuh:t.Fajr,dzuhur:t.Dhuhr,ashar:t.Asr,maghrib:t.Maghrib,isya:t.Isha},locationName};
+    }
+
+    function paintPrayerSummary() {
+      const mainEl=document.getElementById('heroNextPrayerMain');
+      const fiveEl=document.getElementById('heroFivePrayers');
+      if(!mainEl||!fiveEl||!apiCache.jadwal)return;
+      const now=new Date(), j=apiCache.jadwal.data;
+      const mins=now.getHours()*60+now.getMinutes();
+      const items=[{name:'Subuh',time:j.subuh},{name:'Dzuhur',time:j.dzuhur},{name:'Ashar',time:j.ashar},{name:'Maghrib',time:j.maghrib},{name:'Isya',time:j.isya}];
+      let next={name:'Subuh (Besok)',time:j.subuh,rawName:'Subuh'};
+      for(const item of items){const hm=String(item.time).slice(0,5).split(':').map(Number);if(hm[0]*60+hm[1]>mins){next={name:item.name,time:item.time,rawName:item.name};break;}}
+      mainEl.innerHTML='<div class="flex items-baseline gap-2.5 flex-wrap"><span class="text-[36px] font-extrabold tracking-tight leading-tight tabular-nums">'+String(next.time).slice(0,5)+' <span class="text-sm font-bold text-sky-100">WIB</span></span><span class="text-xs font-extrabold text-[#005BB5] bg-amber-300 px-2.5 py-0.5 rounded-lg">Menuju '+next.name+'</span></div><p class="text-[11px] text-sky-100 mt-1">'+now.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' • '+(apiCache.jadwal.locationName||'Lokasi perangkat')+'</p>';
+      fiveEl.innerHTML=items.map(item=>'<div class="'+(item.name===next.rawName?'bg-amber-300/25 border border-amber-300/70':'bg-white/15')+' rounded-xl py-1.5 px-1"><p class="text-[10px] text-sky-100">'+item.name+'</p><p class="text-xs font-extrabold mt-0.5 tabular-nums">'+String(item.time).slice(0,5)+'</p></div>').join('');
+      const title=document.getElementById('heroPrayerLocationTitle');
+      if(title) title.textContent='Jadwal Sholat • '+(apiCache.jadwal.locationName||'Lokasi perangkat');
+    }
+
+    async function fetchSukabumiPrayerSummary(forceLocation=false) {
+      if(apiCache.jadwalRequestInFlight) return apiCache.jadwalRequestInFlight;
+      const request=(async()=>{
+        const mainEl=document.getElementById('heroNextPrayerMain');
+        const fiveEl=document.getElementById('heroFivePrayers');
+        if(!mainEl||!fiveEl)return;
+        try {
+          if(forceLocation||!prayerLocation) {
+            try {
+              const coords=await getDevicePosition();
+              const locationName=await describePrayerLocation(coords);
+              prayerLocation={...coords,locationName};
+              try{localStorage.setItem(PRAYER_LOCATION_KEY,JSON.stringify(prayerLocation));}catch(e){}
+            } catch(locationError) {
+              if(!prayerLocation) {
+                try { const saved=JSON.parse(localStorage.getItem(PRAYER_LOCATION_KEY)||'null'); if(saved&&Number.isFinite(saved.latitude)&&Number.isFinite(saved.longitude)) prayerLocation=saved; } catch(e){}
+              }
+              if(!prayerLocation) throw locationError;
+              showToast('Memakai lokasi tersimpan: '+(prayerLocation.locationName||'lokasi sebelumnya'),'danger');
+            }
+          }
+          const now=new Date();
+          const dateKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+          if(forceLocation||!apiCache.jadwal||apiCache.jadwal.key!==dateKey||apiCache.jadwal.latitude!==prayerLocation.latitude||apiCache.jadwal.longitude!==prayerLocation.longitude) {
+            const result=await loadPrayerTimesForLocation(prayerLocation,prayerLocation.locationName);
+            apiCache.jadwal={...result,latitude:prayerLocation.latitude,longitude:prayerLocation.longitude};
+          }
+          paintPrayerSummary();
+        } catch(err) {
+          console.error('Jadwal sholat gagal dimuat:',err);
+          const title=document.getElementById('heroPrayerLocationTitle');
+          if(title) title.textContent='Jadwal Sholat • Lokasi belum tersedia';
+          if(!apiCache.jadwal) {
+            mainEl.innerHTML='<div class="text-sm font-bold">Aktifkan izin lokasi untuk melihat jadwal sholat</div><p class="text-[11px] text-sky-100 mt-1">'+err.message+'</p>';
+            fiveEl.innerHTML=['Subuh','Dzuhur','Ashar','Maghrib','Isya'].map(n=>'<div class="bg-white/15 rounded-xl py-2 px-1"><p class="text-[10px] text-sky-100">'+n+'</p><p class="text-xs font-bold">--:--</p></div>').join('');
+          }
+        }
+      })();
+      apiCache.jadwalRequestInFlight=request;
+      try { await request; } finally { apiCache.jadwalRequestInFlight=null; }
+    }
+
+    async function refreshPrayerLocation() {
+      const btn=document.getElementById('refreshPrayerLocationBtn');
+      if(btn){btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin mr-1"></i> Memperbarui…';}
+      prayerLocation=null;
+      try { await fetchSukabumiPrayerSummary(true); }
+      finally { const b=document.getElementById('refreshPrayerLocationBtn'); if(b){b.disabled=false;b.innerHTML='<i class="fa-solid fa-location-crosshairs mr-1"></i> Perbarui Lokasi';} }
+    }
+    window.refreshPrayerLocation=refreshPrayerLocation;
 
     function renderArtikel(container) {
       container.innerHTML = `
