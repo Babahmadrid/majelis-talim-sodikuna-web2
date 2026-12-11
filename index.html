@@ -6,10 +6,10 @@
   <title>Majelis Ta'lim Sodikuna - Caringin Wetan, Sukabumi</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Plus Jakarta Sans & Amiri -->
+  <!-- Google Fonts: Plus Jakarta Sans & Noto Naskh Arabic -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Font Awesome Icons (untuk ikon utilitas kecil) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
@@ -19,7 +19,7 @@
         extend: {
           fontFamily: {
             sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-            arab: ['"Amiri"', 'serif'],
+            arab: ['"Noto Naskh Arabic"', 'serif'],
           }
         }
       }
@@ -38,9 +38,14 @@
       background: linear-gradient(145deg, #dff1ff 0%, #edf7ff 48%, #d8ebff 100%);
       background-attachment: fixed;
     }
-    .font-arab {
-      font-family: 'Amiri', serif;
-      line-height: 2.3;
+    /* Satu standar tipografi Naskh untuk seluruh teks Arab di website. */
+    .font-arab,
+    :lang(ar),
+    [lang="ar"],
+    [dir="rtl"] {
+      font-family: 'Noto Naskh Arabic', serif !important;
+      line-height: 2.1;
+      font-synthesis: none;
     }
     /* Custom scrollbar rapi untuk tampilan mobile container */
     ::-webkit-scrollbar {
