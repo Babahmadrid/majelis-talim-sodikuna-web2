@@ -871,6 +871,13 @@
 
     async function resolvePrayerCity(forceGps=false) {
       if(!forceGps&&prayerLocation&&prayerLocation.id) return prayerLocation;
+      // Beranda langsung memakai wilayah tetap majelis; GPS hanya dijalankan
+      // ketika pengguna menekan tombol Perbarui Lokasi.
+      if(!forceGps){
+        prayerLocation={...PRAYER_DEFAULT_CITY,displayName:PRAYER_REGION_NAME,source:'default'};
+        prayerLocationReady=true;
+        return prayerLocation;
+      }
       try {
         const coords=await getDevicePosition();
         const city=await findPrayerCityFromCoordinates(coords);
@@ -942,9 +949,20 @@
         if(!mainEl||!fiveEl)return;
         try {
           const now=new Date(),dateKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+          if(!apiCache.jadwal||apiCache.jadwal.key!==dateKey){
+            try{
+              const saved=JSON.parse(localStorage.getItem('sodikuna_prayer_cache')||'null');
+              if(saved&&saved.key===dateKey&&saved.data&&saved.data.subuh){
+                apiCache.jadwal=saved;
+                prayerLocation={...PRAYER_DEFAULT_CITY,displayName:saved.locationName||PRAYER_REGION_NAME,source:'cache'};
+                paintPrayerSummary();
+              }
+            }catch(_){}
+          }
           if(forceRefresh||!apiCache.jadwal||apiCache.jadwal.key!==dateKey){
-            mainEl.innerHTML='<div class="text-sm font-bold">Mencari lokasi dan memuat jadwal sholat…</div>';
+            if(!apiCache.jadwal) mainEl.innerHTML='<div class="text-sm font-bold">Memuat jadwal sholat…</div>';
             apiCache.jadwal=await loadPrayerTimesForLocation(forceRefresh);
+            try{localStorage.setItem('sodikuna_prayer_cache',JSON.stringify(apiCache.jadwal));}catch(_){}
           }
           paintPrayerSummary();
         } catch(err) {
