@@ -1234,7 +1234,7 @@
         const gradient = ASMAUL_GRADIENTS[cardIndex % ASMAUL_GRADIENTS.length];
         return `
           <div dir="rtl" class="bg-gradient-to-br ${gradient} rounded-2xl p-2 sm:p-3 border border-white/80 text-right shadow-sm aspect-square min-h-0 flex items-center justify-center">
-            <p class="font-arab text-[24px] sm:text-[30px] leading-[1.8] font-bold text-slate-900 text-center" dir="rtl" lang="ar">${arabic}</p>
+            <p class="font-arab text-[19px] sm:text-[24px] leading-[1.55] font-bold text-slate-900 text-center w-full max-w-full break-words px-1" dir="rtl" lang="ar">${arabic}</p>
           </div>
         `;
       }).join('');
