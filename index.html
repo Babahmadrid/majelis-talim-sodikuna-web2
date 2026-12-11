@@ -1927,7 +1927,7 @@
       const active=state.jamaah.map((j,index)=>({...j,_couponIndex:index})).filter(j=>String(j.status||'').toLowerCase()==='aktif');
       const sectors=[...new Set(active.map(j=>j.sector).filter(Boolean))].sort((a,b)=>SECTOR_ORDER.indexOf(a)-SECTOR_ORDER.indexOf(b));
       const sectorOptions=sectors.map(x=>'<option value="'+reportEscape(x)+'">'+reportEscape(x)+'</option>').join('');
-      const nameOptions=active.map(j=>'<option value="'+j._couponIndex+'" data-sector="'+reportEscape(j.sector||'')+'">'+reportEscape(j.nama||'Tanpa nama')+' • No. '+reportEscape(j.member_no||'—')+'</option>').join('');
+      const nameOptions=active.map(j=>'<option value="'+j._couponIndex+'" data-sector="'+reportEscape(j.sector||'')+'">'+reportEscape(j.nama||'Tanpa nama')+'</option>').join('');
       container.innerHTML=subPageHeader('Generator Kupon','Pilih penerima, sesuaikan tahun, lalu cetak')+`
         <section class="rounded-3xl border border-blue-100 bg-white p-4 shadow-sm space-y-4">
           <div class="rounded-2xl bg-gradient-to-r from-[#064b91] to-[#0878d8] p-4 text-white">
