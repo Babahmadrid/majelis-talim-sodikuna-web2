@@ -1518,7 +1518,7 @@
           if(j){attendanceQRPerson=j;const details=document.getElementById('attendanceQRDetails'),badge=document.getElementById('qrPersonBadge'),name=document.getElementById('qrPersonName'),no=document.getElementById('qrPersonNo'),sector=document.getElementById('qrPersonSector'),status=document.getElementById('qrPersonStatus'),msg2=document.getElementById('attendanceQRMessage');if(details)details.classList.remove('hidden');if(badge)badge.textContent='HADIR';if(name)name.textContent=j.nama;if(no)no.textContent=j.member_no||'—';if(sector)sector.textContent=j.sector||'—';
             const exists=attendanceRows.find(x=>String(x.attendance_date||'')===String(selectedAbsenDate)&&String(x.jamaah_id)===String(j.id));
             if(exists){if(status)status.textContent=String(exists.status).toUpperCase();if(msg2)msg2.textContent='Jamaah sudah memiliki catatan absensi hari ini.';playAttendanceVoice('qr-duplikat.mp3');}
-            else{if(status)status.textContent='HADIR';if(msg2)msg2.textContent='Absensi berhasil dicatat.';playAttendanceVoice('qr-berhasil.mp3');stopAttendanceQR();await setAbsen(j.id,'Hadir',true);return;}
+            else{if(status)status.textContent='HADIR';if(msg2)msg2.textContent='Absensi berhasil dicatat.';stopAttendanceQR();playAttendanceVoice('qr-berhasil.mp3');await setAbsen(j.id,'Hadir',true);return;}
           }else{if(msg2)msg2.textContent='QR tidak terdaftar. Silakan periksa kartu jamaah.';playAttendanceVoice('qr-tidak-terdaftar.mp3');}
           attendanceQRBusy=false;}}}catch(e){console.warn('QR scan:',e);}if(attendanceQRActive&&!attendanceQRBusy)requestAnimationFrame(scan);};requestAnimationFrame(scan);
       }catch(e){if(msg)msg.textContent='Kamera tidak dapat dibuka: '+e.message;stopAttendanceQR();}
@@ -1531,7 +1531,7 @@
       const status=st==='Hadir'?'hadir':st==='Izin'?'izin':'sakit';
       const existing=attendanceRows.find(x=>String(x.attendance_date||'')===String(selectedAbsenDate)&&String(x.jamaah_id)===String(id));
       try{await callJamaahAccess('attendance_mutate',{operation:existing?'update':'create',data:{id:existing?.id,jamaah_id:id,attendance_date:selectedAbsenDate,status}},pinSessionToken);}catch(err){showToast('Gagal menyimpan absensi: '+(err.message||'Kesalahan server'),'danger');return;}
-      await refreshAllData();if(keepScanner){renderAttendanceQR(document.getElementById('mainContent'));return;}renderAbsensi(document.getElementById('mainContent'));
+      await refreshAllData();if(keepScanner){const status=document.getElementById('qrPersonStatus'),badge=document.getElementById('qrPersonBadge'),msg=document.getElementById('attendanceQRMessage');if(status)status.textContent='HADIR';if(badge)badge.textContent='BERHASIL';if(msg)msg.textContent='Absensi berhasil dicatat. Tutup kamera untuk melanjutkan.';return;}renderAbsensiSektor(document.getElementById('mainContent'));
     }
 
     // =========================================================================
