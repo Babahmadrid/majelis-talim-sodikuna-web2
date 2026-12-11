@@ -1155,13 +1155,41 @@
       document.getElementById('quranListContainer').innerHTML = buildQuranCards(filtered);
     }
 
+    // Pemutar per ayat: Saad Al-Ghamidi -> terjemahan audio Indonesia.
+    let quranSequenceAudio = null;
+    let quranSequenceToken = 0;
+    function stopQuranSequence() {
+      quranSequenceToken++;
+      if (quranSequenceAudio) { quranSequenceAudio.pause(); quranSequenceAudio.src=''; quranSequenceAudio=null; }
+      const status=document.getElementById('quranPlaybackStatus'); if(status)status.textContent='Pemutaran dihentikan.';
+    }
+    function playQuranSurahSequence(surahNumber) { playQuranAyahSequence(surahNumber,1); }
+    function playQuranAyahSequence(surahNumber,startAyah) {
+      const surah=apiCache.currentSurah;
+      if(!surah||Number(surah.nomor)!==Number(surahNumber)){showToast('Data surah belum siap.','danger');return;}
+      const startIndex=surah.ayat.findIndex(a=>Number(a.nomorAyat)===Number(startAyah)); if(startIndex<0)return;
+      const token=++quranSequenceToken, ayat=surah.ayat.slice(startIndex); let index=0,phase='recitation';
+      const status=document.getElementById('quranPlaybackStatus');
+      const playCurrent=()=>{
+        if(token!==quranSequenceToken)return;
+        if(index>=ayat.length){if(status)status.textContent='Selesai mendengarkan surah.';quranSequenceAudio=null;return;}
+        const verse=String(ayat[index].nomorAyat).padStart(3,'0'), sid=String(surahNumber).padStart(3,'0');
+        const url=phase==='recitation'?'https://everyayah.com/data/Ghamadi_40kbps/'+sid+verse+'.mp3':'https://huggingface.co/datasets/insanalamin/quran-terjemahan-indonesia-audio-by-ayah/resolve/main/audio_m4a/'+sid+'/'+sid+verse+'.m4a';
+        if(status)status.textContent=(phase==='recitation'?'Murottal Saad Al-Ghamidi':'Terjemahan bahasa Indonesia')+' • Ayat '+ayat[index].nomorAyat+' dari '+surah.jumlahAyat;
+        const audio=new Audio(url);quranSequenceAudio=audio;
+        audio.onended=()=>{if(token!==quranSequenceToken)return;if(phase==='recitation'){phase='translation';playCurrent();}else{index++;phase='recitation';playCurrent();}};
+        audio.onerror=()=>{if(token!==quranSequenceToken)return;stopQuranSequence();showToast(phase==='recitation'?'Audio murottal tidak dapat dimuat.':'Audio terjemahan tidak dapat dimuat.','danger');};
+        audio.play().catch(()=>{if(token!==quranSequenceToken)return;stopQuranSequence();showToast('Browser menolak pemutaran audio. Tekan tombol putar kembali.','danger');});
+      }; playCurrent();
+    }
+
     async function openSurahDetail(nomor) {
       const container = document.getElementById('mainContent');
       container.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center border border-blue-100"><i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700"></i></div>`;
       try {
         const res = await fetch(`https://equran.id/api/v2/surat/${nomor}`);
         const { data: surah } = await res.json();
-        const audioUrl = surah.audioFull['05'] || Object.values(surah.audioFull)[0];
+        apiCache.currentSurah=surah;
 
         container.innerHTML = `
           <div class="bg-white rounded-2xl p-3.5 border border-blue-100 flex items-center justify-between gap-2">
@@ -1179,7 +1207,7 @@
               </div>
               <p class="font-arab text-3xl font-bold">${surah.nama}</p>
             </div>
-            ${audioUrl ? `<audio controls class="w-full h-8 mt-3"><source src="${audioUrl}" type="audio/mpeg"></audio>` : ''}
+            <div class="mt-4 pt-3 border-t border-white/20"><p class="text-[11px] text-sky-100 font-semibold mb-2">Murottal Saad Al-Ghamidi diikuti terjemahan suara Indonesia</p><div class="flex gap-2"><button type="button" onclick="playQuranSurahSequence(${nomor})" class="flex-1 rounded-xl bg-amber-300 text-[#064b88] font-extrabold text-xs py-3"><i class="fa-solid fa-play mr-1"></i> Putar berurutan</button><button type="button" onclick="stopQuranSequence()" class="rounded-xl bg-white/20 text-white font-bold text-xs px-4 py-3"><i class="fa-solid fa-stop mr-1"></i> Stop</button></div><p id="quranPlaybackStatus" class="text-[10px] text-sky-100 mt-2">Setiap ayat dibaca Saad Al-Ghamidi, lalu diputar arti bahasa Indonesia.</p></div>
           </div>
 
           ${quranDisplayControls()}
@@ -1192,6 +1220,7 @@
                 </div>
                 <p class="quran-latin ${getQuranDisplayPrefs().latin ? '' : 'hidden'} text-[11px] font-semibold text-blue-700 mb-1">${a.teksLatin}</p>
                 <p class="quran-translation ${getQuranDisplayPrefs().translation ? '' : 'hidden'} text-xs text-slate-600 leading-relaxed">${a.teksIndonesia}</p>
+                <button type="button" onclick="playQuranAyahSequence(${nomor}, ${a.nomorAyat})" class="mt-3 inline-flex items-center gap-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-100 px-3 py-2 text-[10px] font-extrabold"><i class="fa-solid fa-headphones"></i> Putar murottal + arti ayat ini</button>
               </div>
             `).join('')}
           </div>
