@@ -1661,35 +1661,6 @@
     let selectedReportYear = new Date().getFullYear();
     let selectedReportAgendaId = '';
 
-    function toggleReportAgendaPicker() {
-      const panel=document.getElementById('reportAgendaOptions');
-      const trigger=document.getElementById('reportAgendaTrigger');
-      if(!panel||!trigger)return;
-      const opening=panel.classList.contains('hidden');
-      panel.classList.toggle('hidden',!opening);
-      trigger.setAttribute('aria-expanded',opening?'true':'false');
-      const chevron=document.getElementById('reportAgendaChevron');
-      if(chevron)chevron.className='fa-solid fa-chevron-down text-slate-400 transition-transform '+(opening?'rotate-180':'');
-    }
-
-    function chooseReportAgenda(id) {
-      selectedReportAgendaId=String(id);
-      const hidden=document.getElementById('reportAgenda');
-      if(hidden)hidden.value=selectedReportAgendaId;
-      const agenda=state.agenda.find(a=>String(a.id)===selectedReportAgendaId);
-      const label=document.getElementById('reportAgendaSelectedLabel');
-      const date=document.getElementById('reportAgendaSelectedDate');
-      if(label)label.textContent=agenda?.judul||'Pilih agenda pengajian';
-      if(date)date.textContent=agenda?reportDate(agenda.event_date):'Belum ada agenda';
-      const panel=document.getElementById('reportAgendaOptions');
-      if(panel)panel.classList.add('hidden');
-      const trigger=document.getElementById('reportAgendaTrigger');
-      if(trigger)trigger.setAttribute('aria-expanded','false');
-      const chevron=document.getElementById('reportAgendaChevron');
-      if(chevron)chevron.className='fa-solid fa-chevron-down text-slate-400 transition-transform';
-    }
-
-
     function reportEscape(value) {
       return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     }
@@ -1740,7 +1711,7 @@
       const extraYear='<label class="block text-[11px] font-bold text-[#315775] mt-3">Tahun rekap</label><select id="reportYear" onchange="selectedReportYear=Number(this.value)" class="mt-1 w-full max-w-[190px] rounded-xl border border-[#b9d3e2] bg-white px-3 py-2.5 text-sm font-bold text-[#17466d]">'+yearOptions+'</select>';
       const selectedAgenda=agendas.find(a=>String(a.id)===String(selectedReportAgendaId))||agendas[0]||null;
       const agendaPickerOptions=agendas.map(a=>'<button type="button" onclick="chooseReportAgenda(&quot;'+reportEscape(a.id)+'&quot;)" class="w-full flex items-center gap-3 px-3.5 py-3 text-left hover:bg-blue-50 active:bg-blue-100 transition-colors border-b border-slate-100 last:border-0"><span class="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-sky-50 to-blue-100 text-blue-700 flex flex-col items-center justify-center border border-blue-100"><i class="fa-regular fa-calendar text-sm"></i><span class="text-[9px] font-extrabold">'+reportEscape(String(a.event_date||'').slice(8,10)||'--')+'</span></span><span class="min-w-0 flex-1"><span class="block text-[10px] font-bold tracking-wide text-blue-600 uppercase">'+reportEscape(reportDate(a.event_date))+'</span><span class="block text-sm font-bold text-slate-800 leading-snug mt-0.5">'+reportEscape(a.judul||'Pengajian')+'</span></span>'+(String(a.id)===String(selectedReportAgendaId)?'<i class="fa-solid fa-circle-check text-blue-600 text-lg"></i>':'<i class="fa-regular fa-circle text-slate-300 text-lg"></i>')+'</button>').join('');
-      const extraAgenda='<label class="block text-[11px] font-bold text-[#315775] mt-3 mb-1.5">Tanggal / agenda</label><input type="hidden" id="reportAgenda" value="'+reportEscape(selectedAgenda?.id||'')+'"><div class="relative"><button id="reportAgendaTrigger" type="button" onclick="toggleReportAgendaPicker()" aria-expanded="false" class="w-full flex items-center gap-3 rounded-2xl border border-[#c8ddeb] bg-gradient-to-r from-white to-[#f1f8fd] px-3.5 py-3 text-left shadow-sm active:scale-[.99] transition"><span class="w-10 h-10 shrink-0 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-calendar-check"></i></span><span class="min-w-0 flex-1"><span id="reportAgendaSelectedDate" class="block text-[10px] font-bold text-blue-600">'+reportEscape(selectedAgenda?reportDate(selectedAgenda.event_date):'Belum ada agenda')+'</span><span id="reportAgendaSelectedLabel" class="block text-sm font-extrabold text-[#17466d] truncate">'+reportEscape(selectedAgenda?.judul||'Pilih agenda pengajian')+'</span></span><i id="reportAgendaChevron" class="fa-solid fa-chevron-down text-slate-400 transition-transform"></i></button><div id="reportAgendaOptions" class="hidden absolute z-40 top-full left-0 right-0 mt-2 max-h-64 overflow-y-auto rounded-2xl border border-blue-100 bg-white shadow-[0_16px_38px_rgba(15,65,110,.18)]">'+(agendaPickerOptions||'<p class="p-4 text-xs text-slate-500">Belum ada agenda tersedia.</p>')+'</div></div>';
+      const extraAgenda='<label class="block text-[11px] font-bold tracking-wide text-[#315775] mt-3 mb-1.5">Tanggal / agenda</label><div class="relative"><i class="fa-solid fa-calendar-days absolute left-3.5 top-1/2 -translate-y-1/2 text-blue-600 pointer-events-none"></i><select id="reportAgenda" onchange="selectedReportAgendaId=this.value" class="w-full appearance-none rounded-2xl border border-[#c8ddeb] bg-gradient-to-r from-white to-[#f1f8fd] pl-10 pr-10 py-3 text-[14px] font-semibold tracking-[-0.02em] text-[#17466d] shadow-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" style="font-family:Inter,system-ui,sans-serif">'+(agendaOptions||'<option value="">Belum ada agenda</option>')+'</select><i class="fa-solid fa-chevron-down absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i></div>';
       container.innerHTML=subPageHeader('Laporan dan arsip','Unduh laporan resmi dalam format PDF')+
         '<section class="rounded-3xl border border-[#c8dfed] bg-white/70 p-3.5 shadow-sm space-y-3"><div class="px-1 pt-1"><h2 class="font-extrabold text-lg text-[#174b82]">Unduh laporan PDF</h2><p class="text-xs text-slate-500 mt-1">Simpan atau cetak laporan resmi administrasi Majelis.</p></div>'+
         reportCard('fa-calendar-days','1. Rekap absensi satu tahun','Rekap per sektor, nama jamaah, dan jumlah kehadiran Januari–Desember.','downloadAnnualAttendancePDF()',extraYear)+
