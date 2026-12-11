@@ -1298,9 +1298,8 @@
             <span class="w-6 h-6 rounded-lg bg-blue-700 text-white text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
             <h4 class="font-extrabold text-xs text-[#0f2952]">${d.doa}</h4>
           </div>
-          <p class="font-arab text-2xl text-right text-slate-900 leading-loose my-2" dir="rtl">${d.ayat}</p>
-          <p class="text-[11px] font-semibold text-blue-700 italic mb-1">${d.latin}</p>
-          <p class="text-xs text-slate-600 leading-relaxed">"${d.artinya}"</p>${d.sumber?`<p class="text-[10px] text-slate-400 mt-2">${d.sumber}</p>`:''}
+          <p class="font-arab text-2xl text-right text-slate-900 leading-loose my-2" dir="rtl" lang="ar">${d.ayat}</p>
+          <p class="text-xs text-slate-600 leading-relaxed">"${d.artinya}"</p>
         </div>
       `).join('');
     }
