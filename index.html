@@ -738,7 +738,7 @@
               <!-- Highlight Waktu Sholat Berikutnya -->
               <div id="heroNextPrayerMain" class="my-1">
                 <div class="flex items-baseline gap-2.5">
-                  <span class="text-[36px] font-extrabold tracking-tight leading-tight tabular-nums">--:--</span>
+                  <span class="text-[30px] font-extrabold tracking-tight leading-tight tabular-nums">--:--</span>
                   <span class="text-xs font-bold text-amber-300 bg-white/15 px-2.5 py-0.5 rounded-lg">Memuat waktu sholat...</span>
                 </div>
                 <p id="heroPrayerDate" class="text-sm text-sky-100 mt-1">Menghubungkan ke API Jadwal Sholat...</p>
@@ -924,7 +924,7 @@
       const seconds=Math.floor((remaining%60000)/1000);
       const countdown=[hours,minutes,seconds].map(v=>String(v).padStart(2,'0')).join(':');
       const targetDate=target.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-      mainEl.innerHTML='<div class="flex items-center gap-2 flex-wrap"><span class="text-[34px] sm:text-[36px] font-extrabold tracking-tight leading-tight tabular-nums">'+countdown+'</span><span class="text-sm font-bold text-sky-100">lagi</span><span class="text-xs font-extrabold text-[#005BB5] bg-amber-300 px-2.5 py-1 rounded-lg">Menuju '+next.name+'</span></div><p class="text-[11px] text-sky-100 mt-1">Waktu '+next.name+': '+String(next.time).slice(0,5)+' WIB • '+targetDate+'</p>';
+      mainEl.innerHTML='<div class="flex items-center gap-2 flex-wrap"><span class="text-[28px] sm:text-[30px] font-extrabold tracking-tight leading-tight tabular-nums">'+countdown+'</span><span class="text-sm font-bold text-sky-100">lagi</span><span class="text-xs font-extrabold text-[#005BB5] bg-amber-300 px-2.5 py-1 rounded-lg">Menuju '+next.name+'</span></div><p class="text-[11px] text-sky-100 mt-1">Waktu '+next.name+': '+String(next.time).slice(0,5)+' WIB • '+targetDate+'</p>';
       fiveEl.innerHTML=items.map((item,index)=>'<div class="'+(index===nextIndex?'bg-amber-300/25 border border-amber-300/70':'bg-white/15')+' rounded-xl py-1.5 px-1"><p class="text-[10px] text-sky-100">'+item.name+'</p><p class="text-xs font-extrabold mt-0.5 tabular-nums">'+String(item.time).slice(0,5)+'</p></div>').join('');
       const title=document.getElementById('heroPrayerLocationTitle');
       if(title) title.textContent='Jadwal Sholat • '+(apiCache.jadwal.locationName||'Lokasi perangkat');
