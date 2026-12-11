@@ -1649,9 +1649,28 @@
     }
     async function deleteAgenda(id) {
       if(!state.isAdmin||!(await showModernConfirm('Agenda ini akan dihapus. Tindakan ini tidak dapat dibatalkan.','Hapus agenda',true))) return;
-      const {error}=await supabaseClient.from('agenda').delete().eq('id',id);
-      if(error){showToast('Gagal menghapus agenda: '+error.message,'danger');return;}
-      await refreshAllData(); renderAgenda(document.getElementById('mainContent'));
+      try {
+        // Minta Supabase mengembalikan ID yang benar-benar terhapus.
+        // DELETE tanpa select dapat tampak sukses meskipun RLS menolak baris.
+        const {data:deletedRows,error}=await supabaseClient
+          .from('agenda')
+          .delete()
+          .eq('id',id)
+          .select('id');
+        if(error) throw error;
+        if(!Array.isArray(deletedRows)||!deletedRows.some(row=>String(row.id)===String(id))) {
+          throw new Error('Agenda tidak terhapus di database. Periksa izin DELETE pada tabel agenda (RLS) atau akses pengurus.');
+        }
+        await refreshAllData();
+        if(state.agenda.some(item=>String(item.id)===String(id))) {
+          throw new Error('Agenda masih terbaca setelah dihapus. Muat ulang data dan periksa fungsi jamaah-access.');
+        }
+        renderAgenda(document.getElementById('mainContent'));
+        showToast('Agenda berhasil dihapus dari Supabase');
+      } catch(error) {
+        console.error('Gagal menghapus agenda:',error);
+        showToast('Gagal menghapus agenda: '+(error.message||'Kesalahan server'),'danger');
+      }
     }
 
     // =========================================================================
