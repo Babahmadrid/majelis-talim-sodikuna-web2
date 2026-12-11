@@ -1467,7 +1467,6 @@
     }
 
 
-    let attendanceQRStream=null, attendanceQRActive=false, attendanceQRBusy=false;
     let attendanceQRStream=null, attendanceQRActive=false, attendanceQRBusy=false, attendanceQRPerson=null;
     const attendanceVoiceBase='https://vmdjbfvowsytmftdgpqa.supabase.co/storage/v1/object/public/absensi-voice/';
     function playAttendanceVoice(file){const audio=new Audio(attendanceVoiceBase+file);audio.play().catch(e=>console.warn('Audio absensi tidak dapat diputar:',e));}
