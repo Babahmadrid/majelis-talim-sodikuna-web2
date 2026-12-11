@@ -1601,9 +1601,10 @@
             <form onsubmit="addAgenda(event)" class="space-y-2.5">
               <input id="agJudul" type="text" required placeholder="Nama Kajian / Acara" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
               <div class="grid grid-cols-2 gap-2">
-                <input id="agWaktu" type="text" required placeholder="Waktu (mis: Kamis, 19:30)" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
-                <input id="agPemateri" type="text" required placeholder="Pemateri / Ustadz" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
+                <input id="agTanggal" type="date" required aria-label="Tanggal agenda" class="w-full min-w-0 px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs text-slate-700">
+                <input id="agWaktu" type="time" required aria-label="Waktu agenda" class="w-full min-w-0 px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs text-slate-700">
               </div>
+              <input id="agPemateri" type="text" required placeholder="Pemateri / Ustadz" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
               <button type="submit" class="w-full bg-blue-700 text-white font-bold text-xs rounded-xl py-2.5">Simpan Agenda</button>
             </form>
           </div>
@@ -1629,7 +1630,7 @@
 
     async function addAgenda(e) {
       e.preventDefault(); if(!state.isAdmin) return;
-      const {error}=await supabaseClient.from('agenda').insert({title:document.getElementById('agJudul').value.trim(),event_date:new Date().toISOString().slice(0,10),event_time:document.getElementById('agWaktu').value.trim(),location:"Majelis Ta'lim Sodikuna Caringin",speaker:document.getElementById('agPemateri').value.trim(),created_by:currentUser.id});
+      const {error}=await supabaseClient.from('agenda').insert({title:document.getElementById('agJudul').value.trim(),event_date:document.getElementById('agTanggal').value,event_time:document.getElementById('agWaktu').value,location:"Majelis Ta'lim Sodikuna Caringin",speaker:document.getElementById('agPemateri').value.trim(),created_by:currentUser.id});
       if(error){showToast('Gagal menyimpan agenda: '+error.message,'danger');return;}
       await refreshAllData(); showToast('Agenda tersimpan di Supabase'); renderAgenda(document.getElementById('mainContent'));
     }
