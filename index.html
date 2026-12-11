@@ -1006,7 +1006,7 @@
     // Ganti tanda waqaf/ornamen mushaf yang tidak terbaca di sebagian font dengan titik kecil.
     // Harakat dan huruf Arab tetap dipertahankan.
     function normalizeQuranMarks(text) {
-      return String(text || '').replace(/[\\u06D6-\\u06E4\\u06E7-\\u06ED]/g, '·');
+      return String(text || '').replace(/[\u06D6-\u06E4\u06E7-\u06ED]/g, '·');
     }
 
     async function renderArRahman(container) {
