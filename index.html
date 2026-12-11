@@ -615,6 +615,7 @@
           case 'alquran': renderAlQuran(container); break;
           case 'asmaul': renderAsmaulHusna(container); break;
           case 'dzikir': renderDzikirDoa(container); break;
+          case 'doa-kumpulan': renderDoaKumpulan(container); break;
           case 'jamaah': renderDataJamaah(container); break;
           case 'jamaahsektor': renderDataJamaahSektor(container); break;
           case 'absensi': renderAbsensi(container); break;
@@ -1264,40 +1265,72 @@
     // =========================================================================
     // 9. MENU: DZIKIR DAN DO'A (API PUBLIK + TASBIH DIGITAL)
     // =========================================================================
+    let devotionalLibraryCache = [];
+    async function loadDevotionalLibrary() {
+      if (devotionalLibraryCache.length) return devotionalLibraryCache;
+      const { data, error } = await supabaseClient.from('app_settings').select('value').eq('id', 'devotional_library').maybeSingle();
+      if (error) throw error;
+      const library = data && data.value ? (typeof data.value === 'string' ? JSON.parse(data.value) : data.value) : [];
+      devotionalLibraryCache = Array.isArray(library) ? library : [];
+      return devotionalLibraryCache;
+    }
+
     async function renderDzikirDoa(container) {
       container.innerHTML = `<div class="bg-white rounded-3xl p-6 text-center border border-blue-100"><i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700 mb-2"></i><p class="text-xs text-slate-500">Memuat bacaan dzikir...</p></div>`;
       try {
-        const { data, error } = await supabaseClient.from('app_settings').select('value').eq('id', 'devotional_library').maybeSingle();
-        if (error) throw error;
-        if (!data || !data.value) throw new Error('Data bacaan tidak ditemukan di database.');
-        const library = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+        const library = await loadDevotionalLibrary();
         const requested = ['wirdul latif', 'dzikir pagi dan petang'];
         const selected = requested.map(title => library.find(item => (item.title || '').toLowerCase() === title)).filter(Boolean);
         if (!selected.length) throw new Error('Bacaan belum tersedia di database.');
         if (!apiCache.doa) { const res = await fetch('https://equran.id/api/doa'); if (!res.ok) throw new Error('API doa tidak dapat diakses'); const json = await res.json(); apiCache.doa = (json.data || []).map(d => ({doa:d.nama||d.judul||'Doa', ayat:d.ar||'', latin:d.tr||'', artinya:d.idn||'', sumber:d.tentang||''})); }
         container.innerHTML = `${subPageHeader("Dzikir dan Do'a", "Wirdul Latif & Dzikir Pagi Petang")}
           <div class="space-y-4">
-            ${selected.map((item, index) => `<details class="bg-white rounded-3xl border border-blue-100 shadow-sm overflow-hidden" ${index === 0 ? 'open' : ''}>
-              <summary class="list-none cursor-pointer flex items-center gap-3 p-4 bg-gradient-to-r from-blue-50 to-sky-50">
+            ${selected.map((item, index) => `
+              <button type="button" onclick="openDevotionalDetail('${index === 0 ? 'wirdul-latif' : 'dzikir-pagi-petang'}')" class="w-full text-left bg-white rounded-3xl border border-blue-100 shadow-sm flex items-center gap-3 p-4 hover:bg-blue-50 transition">
                 <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-sky-400 text-white flex items-center justify-center text-xl"><i class="fa-solid ${index === 0 ? 'fa-book-quran' : 'fa-sun'}"></i></span>
                 <span class="flex-1 min-w-0"><span class="block text-sm font-extrabold text-[#0f2952]">${item.title}</span><span class="block text-[11px] text-slate-500 mt-1">${index === 0 ? 'Wirdul Latif' : 'Dzikir pagi dan petang'}</span></span>
-                <i class="fa-solid fa-chevron-down text-blue-600"></i>
-              </summary><div class="p-4 border-t border-blue-100"><div class="font-arab text-[21px] leading-[2.2] text-slate-900 text-right whitespace-pre-line" dir="rtl" lang="ar">${item.arabic || ''}</div></div></details>`).join('')}
-          </div>
-          <section class="bg-white rounded-3xl border border-blue-100 shadow-sm overflow-hidden mt-4">
-            <button type="button" onclick="toggleDoaFolder()" class="w-full flex items-center gap-3 p-4 text-left hover:bg-blue-50/60 transition"><span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-100 to-sky-200 text-blue-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-folder-open"></i></span><span class="flex-1 min-w-0"><span class="block text-sm font-extrabold text-[#0f2952]">Kumpulan Do'a</span><span class="block text-[11px] text-slate-500 mt-0.5">${apiCache.doa.length} kumpulan do'a harian</span></span><i id="doaFolderChevron" class="fa-solid fa-chevron-down text-blue-600 transition-transform"></i></button>
-            <div id="doaFolderContent" class="hidden border-t border-blue-100 p-3 space-y-3"><div class="bg-slate-50 rounded-2xl p-2 border border-blue-100"><input type="text" oninput="filterDoa(this.value)" placeholder="Cari do'a..." class="w-full px-3.5 py-2 bg-white border border-blue-100 rounded-xl text-xs"></div><div id="doaListContainer" class="space-y-3">${buildDoaCards(apiCache.doa)}</div></div>
-          </section>`;
+                <i class="fa-solid fa-chevron-right text-blue-600"></i>
+              </button>`).join('')}
+            <button type="button" onclick="navigateTo('doa-kumpulan')" class="w-full text-left bg-white rounded-3xl border border-blue-100 shadow-sm flex items-center gap-3 p-4 hover:bg-blue-50 transition">
+              <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-100 to-sky-200 text-blue-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-folder-open"></i></span>
+              <span class="flex-1 min-w-0"><span class="block text-sm font-extrabold text-[#0f2952]">Kumpulan Do'a</span><span class="block text-[11px] text-slate-500 mt-0.5">${apiCache.doa.length} kumpulan do'a harian</span></span>
+              <i class="fa-solid fa-chevron-right text-blue-600"></i>
+            </button>
+          </div>`;
       } catch (e) { console.error('Gagal memuat koleksi dzikir:', e); container.innerHTML = `${subPageHeader("Dzikir & Do'a", "Gagal memuat bacaan")}<div class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-xs">${e.message || 'Gagal memuat data dari database.'}</div>`; }
     }
 
-    function toggleDoaFolder() {
-      const content = document.getElementById('doaFolderContent');
-      const chevron = document.getElementById('doaFolderChevron');
-      if (!content) return;
-      const opening = content.classList.contains('hidden');
-      content.classList.toggle('hidden', !opening);
-      if (chevron) chevron.classList.toggle('rotate-180', opening);
+    async function openDevotionalDetail(key) {
+      currentRoute = 'dzikir-detail';
+      const container = document.getElementById('mainContent');
+      container.innerHTML = '<div class="p-6 text-center text-slate-500">Memuat bacaan...</div>';
+      try {
+        const library = await loadDevotionalLibrary();
+        const title = key === 'wirdul-latif' ? 'wirdul latif' : 'dzikir pagi dan petang';
+        const item = library.find(entry => (entry.title || '').toLowerCase() === title);
+        if (!item) throw new Error('Bacaan tidak ditemukan.');
+        container.innerHTML = `${subPageHeader(item.title, 'Bacaan dzikir')}
+          <article class="bg-white rounded-3xl border border-blue-100 shadow-sm p-5">
+            <div class="font-arab text-[22px] leading-[2.2] text-slate-900 text-right whitespace-pre-line" dir="rtl" lang="ar">${item.arabic || ''}</div>
+          </article>`;
+      } catch (e) {
+        container.innerHTML = `${subPageHeader("Dzikir dan Do'a", "Gagal memuat bacaan")}<div class="bg-rose-50 text-rose-700 p-4 rounded-2xl">${e.message}</div>`;
+      }
+    }
+
+    async function renderDoaKumpulan(container) {
+      if (!apiCache.doa) {
+        container.innerHTML = '<div class="p-6 text-center text-slate-500">Memuat kumpulan do\'a...</div>';
+        const res = await fetch('https://equran.id/api/doa');
+        if (!res.ok) throw new Error('API doa tidak dapat diakses');
+        const json = await res.json();
+        apiCache.doa = (json.data || []).map(d => ({doa:d.nama||d.judul||'Doa', ayat:d.ar||'', latin:d.tr||'', artinya:d.idn||'', sumber:d.tentang||''}));
+      }
+      container.innerHTML = `${subPageHeader("Kumpulan Do'a", apiCache.doa.length + " kumpulan do'a harian")}
+        <div class="bg-white rounded-3xl border border-blue-100 shadow-sm p-3 space-y-3">
+          <div class="bg-slate-50 rounded-2xl p-2 border border-blue-100"><input type="text" oninput="filterDoa(this.value)" placeholder="Cari do'a..." class="w-full px-3.5 py-2 bg-white border border-blue-100 rounded-xl text-xs"></div>
+          <div id="doaListContainer" class="space-y-3">${buildDoaCards(apiCache.doa)}</div>
+        </div>`;
     }
 
     function buildDoaCards(list) {
