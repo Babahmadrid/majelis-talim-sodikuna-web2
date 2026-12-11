@@ -1948,10 +1948,10 @@
           <div>
             <div class="mb-2 flex items-center justify-between gap-2">
               <label for="couponNames" class="text-xs font-extrabold text-[#17466d]">3. Pilih nama penerima</label>
-              <button type="button" id="couponSelectAll" class="text-[11px] font-bold text-blue-700">Pilih semua</button>
+              
             </div>
-            <select id="couponNames" multiple size="7" class="w-full rounded-xl border border-blue-200 bg-slate-50 px-3 py-2 text-sm leading-7">${nameOptions}</select>
-            <p class="mt-1 text-[10px] text-slate-500">Tekan nama untuk memilih. Bisa memilih lebih dari satu penerima.</p>
+            <select id="couponNames" size="1" class="w-full rounded-xl border border-blue-200 bg-slate-50 px-3 py-3 text-sm">${nameOptions}</select>
+            <p class="mt-1 text-[10px] text-slate-500">Pilih satu nama penerima untuk setiap nomor kupon.</p>
             <p id="couponCount" class="mt-2 text-xs font-bold text-blue-800">0 penerima dipilih</p>
           </div>
           <div>
@@ -1968,15 +1968,12 @@
       const sector=document.getElementById('couponSector');
       const names=document.getElementById('couponNames');
       const count=document.getElementById('couponCount');
-      const updateCount=()=>{count.textContent=names.selectedOptions.length+' penerima dipilih';};
+      const updateCount=()=>{count.textContent=names.value!==''?'1 penerima dipilih':'Belum ada penerima dipilih';};
       sector.addEventListener('change',()=>{
         [...names.options].forEach(o=>{o.hidden=sector.value!=='__ALL__'&&o.dataset.sector!==sector.value;o.selected=false;});
         updateCount();
       });
       names.addEventListener('change',updateCount);
-      document.getElementById('couponSelectAll').addEventListener('click',()=>{
-        [...names.options].forEach(o=>{o.selected=!o.hidden;});updateCount();
-      });
       document.getElementById('couponClear').addEventListener('click',()=>{
         [...names.options].forEach(o=>o.selected=false);updateCount();
       });
