@@ -1924,21 +1924,75 @@
         container.innerHTML=subPageHeader('Kupon','Akses khusus Pengurus')+'<div class="bg-white rounded-3xl p-6 text-center border border-blue-100"><i class="fa-solid fa-lock text-3xl text-blue-600"></i><p class="font-bold text-sm text-[#17466d] mt-3">Akses Pengurus Diperlukan</p><button onclick="openRoleModal()" class="mt-4 rounded-xl bg-blue-700 text-white px-5 py-2.5 text-xs font-bold">Masuk Pengurus</button></div>'; return;
       }
       const title=type==='sembako'?'Kupon Sembako Ramadhan':'Kupon Daging Qurban';
-      const active=state.jamaah.filter(j=>String(j.status||'').toLowerCase()==='aktif');
-      container.innerHTML=subPageHeader(title,'Cetak ukuran kartu KTP • data dari Data Jamaah')+'<section class="bg-white rounded-3xl border border-blue-100 overflow-hidden"><div class="p-4 bg-gradient-to-r from-[#064b91] to-[#0878d8] text-white"><p class="text-[10px] font-bold tracking-widest">YAYASAN SODIKUNA</p><h2 class="text-xl font-black mt-1">'+title+'</h2><p class="text-xs text-sky-100">Majelis Ta’lim Sodikuna</p></div><div class="p-4 space-y-3"><div class="grid grid-cols-2 gap-2"><div class="rounded-xl bg-blue-50 p-3"><p class="text-[10px] text-slate-500">Jamaah aktif</p><b class="text-xl text-blue-800">'+active.length+'</b></div><div class="rounded-xl bg-sky-50 p-3"><p class="text-[10px] text-slate-500">Ukuran</p><b class="text-sm text-blue-800">85,6 × 54 mm</b></div></div><label class="block text-xs font-bold">Pilih sektor penerima</label><select id="couponSector" class="w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-sm"><option value="__ALL__">Semua sektor</option>'+SECTOR_ORDER.map(x=>'<option value="'+reportEscape(x)+'">'+reportEscape(x)+'</option>').join('')+'</select><p id="couponCount" class="text-xs text-slate-500">'+active.length+' kupon akan dicetak.</p><button onclick="printJamaahCoupons(\''+type+'\')" class="w-full rounded-2xl bg-blue-700 text-white py-3.5 text-sm font-extrabold"><i class="fa-solid fa-print mr-2"></i>Cetak Kupon</button><p class="text-[10px] text-slate-500">Satu kupon per jamaah. Nama, nomor anggota, dan sektor diambil dari database. Tanpa nomor unik.</p></div></section>';
-      document.getElementById('couponSector').addEventListener('change',function(){const n=active.filter(j=>this.value==='__ALL__'||j.sector===this.value).length;document.getElementById('couponCount').textContent=n+' kupon akan dicetak.';});
+      const active=state.jamaah.map((j,index)=>({...j,_couponIndex:index})).filter(j=>String(j.status||'').toLowerCase()==='aktif');
+      const sectors=[...new Set(active.map(j=>j.sector).filter(Boolean))].sort((a,b)=>SECTOR_ORDER.indexOf(a)-SECTOR_ORDER.indexOf(b));
+      const sectorOptions=sectors.map(x=>'<option value="'+reportEscape(x)+'">'+reportEscape(x)+'</option>').join('');
+      const nameOptions=active.map(j=>'<option value="'+j._couponIndex+'" data-sector="'+reportEscape(j.sector||'')+'">'+reportEscape(j.nama||'Tanpa nama')+' • No. '+reportEscape(j.member_no||'—')+'</option>').join('');
+      container.innerHTML=subPageHeader('Generator Kupon','Pilih penerima, sesuaikan tahun, lalu cetak')+`
+        <section class="rounded-3xl border border-blue-100 bg-white p-4 shadow-sm space-y-4">
+          <div class="rounded-2xl bg-gradient-to-r from-[#064b91] to-[#0878d8] p-4 text-white">
+            <p class="text-[10px] font-bold tracking-widest text-sky-100">TEMPLATE KUPON</p>
+            <h2 class="mt-1 text-lg font-black">${title}</h2>
+            <p class="mt-1 text-xs text-sky-100">Ukuran kartu KTP • 85,6 × 54 mm</p>
+          </div>
+          <div>
+            <label for="couponSector" class="mb-2 block text-xs font-extrabold text-[#17466d]">1. Pilih sektor</label>
+            <select id="couponSector" class="w-full rounded-xl border border-blue-200 bg-slate-50 px-3 py-3 text-sm">
+              <option value="__ALL__">Semua sektor</option>${sectorOptions}
+            </select>
+          </div>
+          <div>
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <label for="couponNames" class="text-xs font-extrabold text-[#17466d]">2. Pilih nama penerima</label>
+              <button type="button" id="couponSelectAll" class="text-[11px] font-bold text-blue-700">Pilih semua</button>
+            </div>
+            <select id="couponNames" multiple size="7" class="w-full rounded-xl border border-blue-200 bg-slate-50 px-3 py-2 text-sm leading-7">${nameOptions}</select>
+            <p class="mt-1 text-[10px] text-slate-500">Tekan nama untuk memilih. Bisa memilih lebih dari satu penerima.</p>
+            <p id="couponCount" class="mt-2 text-xs font-bold text-blue-800">0 penerima dipilih</p>
+          </div>
+          <div>
+            <label for="couponYear" class="mb-2 block text-xs font-extrabold text-[#17466d]">3. Tahun kupon</label>
+            <input id="couponYear" type="number" min="2000" max="2100" value="${new Date().getFullYear()}" class="w-full rounded-xl border border-blue-200 bg-slate-50 px-3 py-3 text-base font-bold text-[#17466d]">
+            <p class="mt-1 text-[10px] text-slate-500">Tahun dapat diubah sebelum kupon dibuat.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="couponClear" class="rounded-xl border border-slate-200 bg-slate-50 py-3 text-xs font-bold text-slate-600"><i class="fa-solid fa-rotate-left mr-1"></i>Reset pilihan</button>
+            <button type="button" id="couponPrint" class="rounded-xl bg-blue-700 py-3 text-xs font-extrabold text-white shadow-md"><i class="fa-solid fa-ticket mr-1"></i>Generate & Cetak</button>
+          </div>
+          <p class="text-[10px] text-slate-500">Kupon dibuat hanya untuk nama yang dipilih. Nama, nomor anggota, dan sektor diambil dari Data Jamaah. Tidak memakai nomor unik.</p>
+        </section>`;
+      const sector=document.getElementById('couponSector');
+      const names=document.getElementById('couponNames');
+      const count=document.getElementById('couponCount');
+      const updateCount=()=>{count.textContent=names.selectedOptions.length+' penerima dipilih';};
+      sector.addEventListener('change',()=>{
+        [...names.options].forEach(o=>{o.hidden=sector.value!=='__ALL__'&&o.dataset.sector!==sector.value;o.selected=false;});
+        updateCount();
+      });
+      names.addEventListener('change',updateCount);
+      document.getElementById('couponSelectAll').addEventListener('click',()=>{
+        [...names.options].forEach(o=>{o.selected=!o.hidden;});updateCount();
+      });
+      document.getElementById('couponClear').addEventListener('click',()=>{
+        [...names.options].forEach(o=>o.selected=false);updateCount();
+      });
+      document.getElementById('couponPrint').addEventListener('click',()=>printJamaahCoupons(type));
     }
 
     function printJamaahCoupons(type) {
       if(!currentUser || !['super_admin','ketua','bendahara'].includes(currentProfile?.role)){showToast('Akses Pengurus diperlukan','danger');return;}
-      const sector=document.getElementById('couponSector')?.value||'__ALL__';
-      const list=state.jamaah.filter(j=>String(j.status||'').toLowerCase()==='aktif').filter(j=>sector==='__ALL__'||j.sector===sector);
-      if(!list.length){showToast('Tidak ada jamaah aktif pada sektor ini','danger');return;}
+      const namesEl=document.getElementById('couponNames');
+      const selected=[...(namesEl?.selectedOptions||[])].map(o=>Number(o.value)).filter(Number.isInteger);
+      const year=String(document.getElementById('couponYear')?.value||'').trim();
+      if(!/^20[0-9]{2}$/.test(year)){showToast('Masukkan tahun yang valid','danger');return;}
+      if(!selected.length){showToast('Pilih minimal satu nama penerima','danger');return;}
+      const list=selected.map(i=>state.jamaah[i]).filter(j=>j&&String(j.status||'').toLowerCase()==='aktif');
+      if(!list.length){showToast('Penerima yang dipilih tidak tersedia','danger');return;}
       const title=type==='sembako'?'KUPON SEMBAKO RAMADHAN':'KUPON DAGING QURBAN';
       const color=type==='sembako'?'#0759a8':'#123c69';
-      const cards=list.map(j=>'<article class="coupon"><header><b>YAYASAN SODIKUNA</b><small>MAJELIS TA’LIM SODIKUNA</small><h1>'+title+'</h1></header><main><p><b>NAMA</b><span>'+reportEscape(j.nama||'')+'</span></p><p><b>NO. ANGGOTA</b><span>'+reportEscape(j.member_no||'—')+'</span></p><p><b>SEKTOR</b><span>'+reportEscape(j.sector||'—')+'</span></p></main><footer>CARINGIN • KABUPATEN SUKABUMI</footer></article>').join('');
+      const cards=list.map(j=>'<article class="coupon"><header><b>YAYASAN SODIKUNA</b><small>MAJELIS TA’LIM SODIKUNA</small><h1>'+title+'</h1><div class="year">TAHUN '+reportEscape(year)+'</div></header><main><p><b>NAMA</b><span>'+reportEscape(j.nama||'')+'</span></p><p><b>NO. ANGGOTA</b><span>'+reportEscape(j.member_no||'—')+'</span></p><p><b>SEKTOR</b><span>'+reportEscape(j.sector||'—')+'</span></p></main><footer>CARINGIN • KABUPATEN SUKABUMI</footer></article>').join('');
       const w=window.open('','_blank');if(!w){showToast('Izinkan pop-up untuk mencetak kupon','danger');return;}
-      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:85.6mm 54mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial;-webkit-print-color-adjust:exact;print-color-adjust:exact}.coupon{width:85.6mm;height:54mm;position:relative;overflow:hidden;border:1mm solid '+color+';border-radius:3mm;background:linear-gradient(135deg,#fff,#eaf4ff);page-break-after:always}header{height:21mm;background:linear-gradient(110deg,#063b79,'+color+',#087ad2);color:white;padding:2.5mm 3mm;text-align:center;border-bottom:1mm solid #e7c75d}header b{display:block;font-size:8pt;letter-spacing:1px}header small{font-size:5pt}h1{font-size:12pt;margin:2mm 0 0}main{padding:3mm 4mm}main p{display:grid;grid-template-columns:22mm 1fr;gap:2mm;align-items:center;margin:0 0 2mm;font-size:6.5pt;color:#123c69}main b{background:'+color+';color:white;padding:1.5mm;border-radius:1mm}main span{border:.3mm solid #8cb4d8;border-radius:1mm;padding:1.5mm;height:6mm;font-size:7pt;font-weight:bold;white-space:nowrap;overflow:hidden}footer{position:absolute;bottom:1mm;right:3mm;font-size:4pt;color:#68829c}@media screen{body{background:#eaf2fa;padding:8px}.coupon{margin:0 auto 8px;box-shadow:0 2px 10px #0002}}</style></head><body>'+cards+'<script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script></body></html>');w.document.close();
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:85.6mm 54mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial;-webkit-print-color-adjust:exact;print-color-adjust:exact}.coupon{width:85.6mm;height:54mm;position:relative;overflow:hidden;border:1mm solid '+color+';border-radius:3mm;background:linear-gradient(135deg,#fff,#eaf4ff);page-break-after:always}header{height:23mm;background:linear-gradient(110deg,#063b79,'+color+',#087ad2);color:white;padding:2mm 3mm;text-align:center;border-bottom:1mm solid #e7c75d}header b{display:block;font-size:7pt;letter-spacing:1px}header small{font-size:4.8pt}h1{font-size:10pt;margin:1.2mm 0}.year{display:inline-block;border-radius:8mm;background:#f4c84c;color:#123c69;padding:.7mm 3mm;font-size:6pt;font-weight:bold}main{padding:2.5mm 4mm}main p{display:grid;grid-template-columns:22mm 1fr;gap:2mm;align-items:center;margin:0 0 1.7mm;font-size:6.5pt;color:#123c69}main b{background:'+color+';color:white;padding:1.3mm;border-radius:1mm}main span{border:.3mm solid #8cb4d8;border-radius:1mm;padding:1.3mm;height:5.8mm;font-size:7pt;font-weight:bold;white-space:nowrap;overflow:hidden}footer{position:absolute;bottom:1mm;right:3mm;font-size:4pt;color:#68829c}@media screen{body{background:#eaf2fa;padding:8px}.coupon{margin:0 auto 8px;box-shadow:0 2px 10px #0002}}</style></head><body>'+cards+'<script>window.onload=()=>setTimeout(()=>window.print(),400);<\\/script></body></html>');w.document.close();
     }
 
     // =========================================================================
