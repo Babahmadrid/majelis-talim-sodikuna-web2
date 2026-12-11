@@ -9,7 +9,8 @@
   <!-- Google Fonts: Plus Jakarta Sans & Amiri Quran -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Scheherazade+New:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Scheherazade+New:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" href="https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2" as="font" type="font/woff2" crossorigin>
   <!-- Font Awesome Icons (untuk ikon utilitas kecil) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
@@ -38,9 +39,15 @@
       background: linear-gradient(145deg, #dff1ff 0%, #edf7ff 48%, #d8ebff 100%);
       background-attachment: fixed;
     }
-    /* Font khusus ayat Al-Qur'an untuk mendukung tanda waqaf Kemenag yang tidak tercakup Amiri Quran. */
-    .quran-arabic {
-      font-family: 'Scheherazade New', serif !important;
+    /* Font Uthmanic Hafs sebagai fallback untuk glif/tanda Quran yang tidak tersedia di Noto Naskh Arabic. */
+    @font-face {
+      font-family: 'UthmanicHafs';
+      src: url('https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2') format('woff2');
+      font-display: swap;
+    }
+    /* Kelas uji hanya dipakai pada Al-Baqarah ayat 20; ayat lain tetap memakai font lama. */
+    .quran-arabic-test {
+      font-family: 'Noto Naskh Arabic', 'UthmanicHafs', 'Amiri Quran', serif !important;
       line-height: 2.2;
       font-synthesis: none;
     }
@@ -1166,7 +1173,7 @@
               <div class="bg-white rounded-2xl p-4 border border-blue-100">
                 <div class="flex items-start justify-between gap-3 mb-2">
                   <span class="w-7 h-7 rounded-xl bg-blue-50 text-blue-800 font-bold text-xs flex items-center justify-center shrink-0">${a.nomorAyat}</span>
-                  <p class="font-arab text-2xl text-right text-slate-900 leading-loose flex-1" dir="rtl">${a.teksArab}</p>
+                  <p class="${nomor === 2 && a.nomorAyat === 20 ? "quran-arabic-test" : "font-arab"} text-2xl text-right text-slate-900 leading-loose flex-1" dir="rtl" lang="ar">${a.teksArab}</p>
                 </div>
                 <p class="quran-latin ${getQuranDisplayPrefs().latin ? '' : 'hidden'} text-[11px] font-semibold text-blue-700 mb-1">${a.teksLatin}</p>
                 <p class="quran-translation ${getQuranDisplayPrefs().translation ? '' : 'hidden'} text-xs text-slate-600 leading-relaxed">${a.teksIndonesia}</p>
