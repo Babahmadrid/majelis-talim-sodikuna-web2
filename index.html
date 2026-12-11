@@ -2020,8 +2020,9 @@ function printJamaahCoupons(type) {
         const key='sodikuna_coupon_register_'+(type==='qurban'?'qurban':'sembako');
         const previous=JSON.parse(localStorage.getItem(key)||'null');
         if(previous&&Array.isArray(previous.recipients)){
-          const byNumber=new Map(previous.recipients.map(r=>[String(r.number),r]));
-          recipients.forEach(r=>byNumber.set(String(r.number),r));
+          const recordKey=r=>String(r.sector||'Tanpa sektor').trim().toLocaleLowerCase('id')+'::'+String(r.number).trim();
+          const byNumber=new Map(previous.recipients.map(r=>[recordKey(r),r]));
+          recipients.forEach(r=>byNumber.set(recordKey(r),r));
           combined=[...byNumber.values()];
         }
       } catch(e) { console.warn('Riwayat daftar kupon tidak dapat digabung',e); }
