@@ -99,7 +99,7 @@
         <div class="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full border border-white/10"></div>
         <div class="pointer-events-none absolute -right-2 -bottom-20 h-44 w-44 rounded-full bg-white/5"></div>
         <div class="relative flex items-center gap-3.5">
-          <button type="button" onclick="navigateTo('beranda')" aria-label="Beranda Majelis Ta'lim Sodikuna" class="w-[66px] h-[66px] rounded-[22px] bg-white p-1 shadow-[0_5px_15px_rgba(0,35,90,0.25)] flex items-center justify-center shrink-0 overflow-hidden">
+          <button type="button" onclick="navigateTo('beranda')" aria-label="Beranda Majelis Ta'lim Sodikuna" class="w-[66px] h-[66px] rounded-[22px] bg-transparent p-0 shadow-none flex items-center justify-center shrink-0 overflow-hidden">
             <img src="logo-yayasan-sodikuna.png" alt="Logo Yayasan Sodikuna" class="w-full h-full object-contain" />
           </button>
           <div class="min-w-0 flex-1">
@@ -228,14 +228,10 @@
       </div>
 
       <p class="text-xs text-slate-500 leading-relaxed mb-4">Masuk dengan PIN bersama pengurus. Jamaah dapat membuka menu publik tanpa login.</p>
-      <div id="roleStatusBox" class="p-3.5 rounded-2xl bg-[#0077E6]/10 border border-[#0077E6]/20 mb-4">
-        <p class="text-[11px] text-slate-500">Status akses:</p>
-        <p id="modalRoleLabel" class="text-sm font-extrabold text-[#005BB5]">Belum masuk</p>
-      </div>
       <form id="supabaseLoginForm" onsubmit="signInSupabase(event)" class="space-y-2.5">
         <label for="loginPin" class="block text-xs font-bold text-slate-700">PIN Admin / Pengurus</label>
-        <input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autocomplete="one-time-code" placeholder="Masukkan PIN 6 digit" class="w-full px-3.5 py-3 bg-slate-50 border border-blue-100 rounded-xl text-center text-xl tracking-[0.5em]">
-        <button type="submit" class="w-full py-3 rounded-2xl bg-[#0077E6] text-white font-bold text-xs">Masuk sebagai Pengurus</button>
+        <input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" minlength="6" required autocomplete="one-time-code" placeholder="Masukan PIN" class="w-full px-3.5 py-3 bg-slate-50 border border-blue-100 rounded-xl text-center text-sm tracking-[0.18em]">
+        <button id="loginSubmitBtn" type="submit" class="w-full py-3 rounded-2xl bg-[#0077E6] text-white font-bold text-xs inline-flex items-center justify-center gap-2"><i id="loginSubmitIcon" class="fa-solid fa-right-to-bracket"></i><span id="loginSubmitText">Masuk sebagai Pengurus</span></button>
       </form>
       <button id="supabaseSignOutBtn" onclick="signOutSupabase()" class="hidden w-full py-3 mt-2 rounded-2xl bg-rose-50 text-rose-700 font-bold text-xs">Keluar dari Mode Pengurus</button>
       <button onclick="closeRoleModal()" class="w-full py-2.5 mt-2 rounded-2xl bg-slate-100 text-slate-600 font-semibold text-xs">Tutup</button>
@@ -508,7 +504,14 @@
 
     async function signInSupabase(e) {
       e.preventDefault();
+      const form=document.getElementById('supabaseLoginForm');
+      const button=document.getElementById('loginSubmitBtn');
+      const icon=document.getElementById('loginSubmitIcon');
+      const label=document.getElementById('loginSubmitText');
       const pin=document.getElementById('loginPin').value.trim();
+      if(button){button.disabled=true;button.classList.add('opacity-80');}
+      if(icon)icon.className='fa-solid fa-gear fa-spin';
+      if(label)label.textContent='Memproses login…';
       try {
         const result=await callJamaahAccess('login',{pin});
         if (!result || !result.token) throw new Error('Server tidak memberikan sesi login. Silakan coba lagi.');
@@ -516,9 +519,16 @@
         try { sessionStorage.setItem('sodikuna_pengurus_token',pinSessionToken); } catch (storageError) { console.warn('Sesi hanya berlaku selama halaman terbuka:', storageError); }
         currentUser={id:'pin-session',email:'Pengurus'};
         currentProfile={full_name:'Pengurus',role:'super_admin'};
+        if(label)label.textContent='Memuat data pengurus…';
         await refreshAllData(); syncRoleUI(); closeRoleModal(); navigateTo(currentRoute);
         showToast('Berhasil masuk sebagai Pengurus');
-      } catch(err) { showToast(err.message||'PIN salah, silakan coba lagi','danger'); }
+      } catch(err) {
+        showToast(err.message||'PIN salah, silakan coba lagi','danger');
+      } finally {
+        if(button){button.disabled=false;button.classList.remove('opacity-80');}
+        if(icon)icon.className='fa-solid fa-right-to-bracket';
+        if(label)label.textContent='Masuk sebagai Pengurus';
+      }
     }
 
     async function signOutSupabase() {
@@ -1888,20 +1898,7 @@
           </div>
         </div>
 
-        <div class="space-y-2.5">
-          ${pengurusList.map(p => `
-            <div class="bg-white rounded-2xl p-4 border border-blue-100 flex items-center justify-between">
-              <div>
-                <p class="text-[10px] font-bold uppercase text-blue-600">${p.jabatan}</p>
-                <h4 class="font-extrabold text-sm text-[#0f2952] mt-0.5">${p.nama}</h4>
-                <p class="text-xs text-slate-500 mt-0.5">${p.hp}</p>
-              </div>
-              <a href="https://wa.me/62${p.hp.replace(/[^0-9]/g, '').replace(/^0/, '')}" target="_blank" class="w-10 h-10 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg transition">
-                <i class="fa-brands fa-whatsapp"></i>
-              </a>
-            </div>
-          `).join('')}
-        </div>
+
       `;
     }
 
