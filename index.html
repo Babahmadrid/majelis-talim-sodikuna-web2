@@ -812,16 +812,43 @@
       } catch(e) { return 'Lokasi perangkat'; }
     }
 
+    let sajadahRegionsCache=null;
     async function loadPrayerTimesForLocation(coords, locationName) {
       const now=new Date();
-      const dateKey=[String(now.getDate()).padStart(2,'0'),String(now.getMonth()+1).padStart(2,'0'),now.getFullYear()].join('-');
-      const url='https://api.aladhan.com/v1/timings/'+dateKey+'?latitude='+encodeURIComponent(coords.latitude)+'&longitude='+encodeURIComponent(coords.longitude)+'&method=20&timezonestring='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Jakarta');
-      const res=await fetch(url);
-      if(!res.ok) throw new Error('Layanan jadwal sholat merespons '+res.status);
-      const json=await res.json();
-      const t=json&&json.data&&json.data.timings;
-      if(!t||!t.Fajr||!t.Dhuhr||!t.Asr||!t.Maghrib||!t.Isha) throw new Error('Data waktu sholat dari layanan tidak lengkap');
-      return {key:now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'),data:{subuh:t.Fajr,dzuhur:t.Dhuhr,ashar:t.Asr,maghrib:t.Maghrib,isya:t.Isha},locationName};
+      const year=now.getFullYear();
+      const dateKey=year+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+      const getJson=async(url)=>{
+        const response=await fetch(url);
+        if(!response.ok)throw new Error('Sumber jadwal salat merespons '+response.status);
+        return response.json();
+      };
+      if(!sajadahRegionsCache){
+        const regionsData=await getJson('https://sajadah.org/api/v1/regions.json');
+        sajadahRegionsCache=regionsData.regions||[];
+      }
+      const distance=(a,b)=>{
+        const rad=v=>v*Math.PI/180;
+        const dLat=rad(b.lat-a.latitude),dLng=rad(b.lng-a.longitude);
+        const x=Math.sin(dLat/2)**2+Math.cos(rad(a.latitude))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
+        return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+      };
+      const candidates=sajadahRegionsCache.filter(r=>r.country==='ID'&&r.authority==='kemenag'&&r.years?.includes(year)&&Number.isFinite(r.lat)&&Number.isFinite(r.lng));
+      if(!candidates.length)throw new Error('Daftar wilayah jadwal Kemenag belum tersedia untuk tahun '+year);
+      const region=candidates.reduce((best,r)=>!best||distance(coords,r)<distance(coords,best)?r:best,null);
+      const schedule=await getJson('https://sajadah.org/api/v1/times/id/'+encodeURIComponent(region.id)+'/'+year+'.json');
+      const fields=schedule.fields||[];
+      const day=(schedule.days||[]).find(row=>row[fields.indexOf('date')]===dateKey);
+      if(!day)throw new Error('Jadwal untuk tanggal '+dateKey+' belum tersedia');
+      const value=field=>{const index=fields.indexOf(field);return index>=0&&day[index]?String(day[index]):'--:--';};
+      const imsak=value('imsak'),subuh=value('fajr'),dhuha=value('dhuha');
+      const dzuhur=value('dhuhr'),ashar=value('asr'),maghrib=value('maghrib'),isya=value('isha');
+      if([imsak,subuh,dhuha,dzuhur,ashar,maghrib,isya].some(v=>v==='--:--'))throw new Error('Data Imsakiyah dari sumber belum lengkap untuk wilayah ini');
+      return {
+        key:dateKey,
+        data:{imsak,subuh,dhuha,dzuhur,ashar,maghrib,isya},
+        locationName:region.name+' • '+(region.province||'Indonesia'),
+        sourceName:'Kemenag RI melalui Sajadah'
+      };
     }
 
     function paintPrayerSummary() {
