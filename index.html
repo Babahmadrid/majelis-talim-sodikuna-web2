@@ -9,7 +9,7 @@
   <!-- Google Fonts: Plus Jakarta Sans & Amiri Quran -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Naskh+Arabic:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Font Awesome Icons (untuk ikon utilitas kecil) -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
@@ -46,6 +46,12 @@
     [dir="rtl"] {
       font-family: 'Noto Naskh Arabic', serif !important;
       line-height: 2.1;
+      font-synthesis: none;
+    }
+    /* Khusus kartu Asmaul Husna menggunakan Amiri Quran; font Arab halaman lain tetap Noto Naskh Arabic. */
+    .asmaul-arabic {
+      font-family: 'Amiri Quran', serif !important;
+      line-height: 1.8;
       font-synthesis: none;
     }
     /* Custom scrollbar rapi untuk tampilan mobile container */
@@ -1239,8 +1245,8 @@
         const arabic = item.isAllah ? "اللّٰهُ" : (ASMAUL_ARAB_HARAKAT[index] || item.arab);
         const gradient = ASMAUL_GRADIENTS[cardIndex % ASMAUL_GRADIENTS.length];
         return `
-          <div dir="rtl" class="bg-gradient-to-br ${gradient} rounded-2xl p-2 sm:p-3 border border-white/80 text-right shadow-sm aspect-square min-h-0 flex items-center justify-center">
-            <p class="font-arab ${index === 84 ? "text-[15px] sm:text-[18px] leading-[1.35]" : "text-[19px] sm:text-[24px] leading-[1.55]"} font-bold text-slate-900 text-center w-full max-w-full break-words px-1" dir="rtl" lang="ar">${arabic}</p>
+          <div dir="rtl" class="bg-gradient-to-br ${gradient} rounded-2xl p-2 sm:p-3 border-2 border-blue-300 text-right shadow-sm aspect-square min-h-0 flex items-center justify-center">
+            <p class="asmaul-arabic ${index === 84 ? "text-[15px] sm:text-[18px] leading-[1.35]" : "text-[19px] sm:text-[24px] leading-[1.55]"} font-bold text-slate-900 text-center w-full max-w-full break-words px-1" dir="rtl" lang="ar">${arabic}</p>
           </div>
         `;
       }).join('');
