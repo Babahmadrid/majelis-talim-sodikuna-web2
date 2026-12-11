@@ -564,7 +564,7 @@
       return `
         <div class="bg-white rounded-2xl p-3.5 border border-[#0077E6]/20 flex items-center justify-between gap-2 shadow-2xs">
           <div class="flex items-center gap-2.5 min-w-0">
-            <button onclick="navigateTo('beranda')" class="w-8 h-8 rounded-xl bg-[#0077E6]/10 hover:bg-[#0077E6]/20 text-[#0077E6] flex items-center justify-center shrink-0 transition">
+            <button onclick="navigateBack()" class="w-8 h-8 rounded-xl bg-[#0077E6]/10 hover:bg-[#0077E6]/20 text-[#0077E6] flex items-center justify-center shrink-0 transition">
               <i class="fa-solid fa-arrow-left text-xs"></i>
             </button>
             <div class="min-w-0">
@@ -577,7 +577,16 @@
       `;
     }
 
-    function navigateTo(route) {
+    const routeHistory = [];
+    function navigateBack() {
+      const previousRoute = routeHistory.pop() || 'beranda';
+      navigateTo(previousRoute, { fromHistory: true });
+    }
+
+    function navigateTo(route, options = {}) {
+      if (route !== currentRoute && !options.fromHistory && currentRoute) {
+        routeHistory.push(currentRoute);
+      }
       currentRoute = route;
 
       // Update indikator tab bawah
@@ -1301,6 +1310,7 @@
     }
 
     async function openDevotionalDetail(key) {
+      if (currentRoute && currentRoute !== 'dzikir-detail') routeHistory.push(currentRoute);
       currentRoute = 'dzikir-detail';
       const container = document.getElementById('mainContent');
       container.innerHTML = '<div class="p-6 text-center text-slate-500">Memuat bacaan...</div>';
