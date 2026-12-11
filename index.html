@@ -1483,7 +1483,18 @@
     
     let attendanceQRStream=null, attendanceQRActive=false, attendanceQRBusy=false, attendanceQRPerson=null;
     const attendanceVoiceBase='https://vmdjbfvowsytmftdgpqa.supabase.co/storage/v1/object/public/absensi-voice/';
-    function playAttendanceVoice(file){const audio=new Audio(attendanceVoiceBase+file);audio.play().catch(e=>console.warn('Audio absensi tidak dapat diputar:',e));}
+    let attendanceVoiceAudio=null;
+    let attendanceVoiceCurrentFile='';
+    function playAttendanceVoice(file){
+      if(attendanceVoiceAudio && !attendanceVoiceAudio.paused && attendanceVoiceCurrentFile===file)return;
+      if(attendanceVoiceAudio){attendanceVoiceAudio.pause();attendanceVoiceAudio.currentTime=0;}
+      attendanceVoiceCurrentFile=file;
+      attendanceVoiceAudio=new Audio(attendanceVoiceBase+file);
+      attendanceVoiceAudio.preload='auto';
+      attendanceVoiceAudio.onended=()=>{attendanceVoiceCurrentFile='';};
+      attendanceVoiceAudio.onerror=()=>{attendanceVoiceCurrentFile='';};
+      attendanceVoiceAudio.play().catch(e=>{attendanceVoiceCurrentFile='';console.warn('Audio absensi tidak dapat diputar:',e);});
+    }
     function stopAttendanceQR(){attendanceQRActive=false;attendanceQRBusy=false;if(attendanceQRStream){attendanceQRStream.getTracks().forEach(t=>t.stop());attendanceQRStream=null;}}
     function renderAttendanceQR(container){
       const person=attendanceQRPerson;
