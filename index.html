@@ -1514,7 +1514,7 @@
         reportCard('fa-calendar-days','1. Rekap absensi satu tahun','Rekap per sektor, nama jamaah, dan jumlah kehadiran Januari–Desember.','downloadAnnualAttendancePDF()',extraYear)+
         reportCard('fa-clipboard-check','2. Rekap absensi per tanggal pengajian','Pilih agenda, lalu unduh daftar hadir seluruh sektor.','downloadAgendaAttendancePDF()',extraAgenda)+
         reportCard('fa-users','3. Data jamaah','Daftar nomor anggota, nama, status, dan pengelompokan per sektor.','downloadJamaahPDF()')+
-        reportCard('fa-wallet','4. Laporan keuangan','Rincian pemasukan, pengeluaran, saldo akhir, dan total transaksi.','downloadFinancePDF()','<p class="text-[11px] text-slate-500 mt-2">Saldo saat ini: <strong class="text-[#087c65]">Rp '+(masuk-keluar).toLocaleString('id-ID')+'</strong></p><button onclick="navigateTo(\\'kas\\')" class="mt-2 text-[11px] font-bold text-blue-700 underline">Kelola transaksi kas</button>')+
+        reportCard('fa-wallet','4. Laporan keuangan','Rincian pemasukan, pengeluaran, saldo akhir, dan total transaksi.','downloadFinancePDF()','<p class="text-[11px] text-slate-500 mt-2">Saldo saat ini: <strong class="text-[#087c65]">Rp '+(masuk-keluar).toLocaleString('id-ID')+'</strong></p><button onclick="navigateTo('kas')" class="mt-2 text-[11px] font-bold text-blue-700 underline">Kelola transaksi kas</button>')+
         '<p class="px-1 pt-1 text-[11px] leading-relaxed text-slate-500">Setelah jendela cetak terbuka, pilih “Simpan sebagai PDF” pada perangkat HP atau komputer.</p></section>';
     }
 
