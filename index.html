@@ -599,6 +599,7 @@
           case 'agenda': renderAgenda(container); break;
           case 'pengumuman': renderPengumuman(container); break;
           case 'laporan': renderLaporan(container); break;
+          case 'kas': renderLaporanKas(container); break;
           case 'dokumentasi': renderDokumentasi(container); break;
           case 'pengurus': renderPengurusPage(container); break;
           default: renderBeranda(container);
@@ -1466,67 +1467,116 @@
     // =========================================================================
     // 14. MENU: LAPORAN KAS MAJELIS
     // =========================================================================
-    function renderLaporan(container) {
-      if (!currentUser || !['super_admin','ketua','bendahara'].includes(currentProfile?.role)) { container.innerHTML = `${subPageHeader('Laporan Kas Majelis','Transparansi keuangan')}<div class="bg-white rounded-2xl p-5 text-center text-xs">Laporan keuangan hanya dapat dibuka oleh Bendahara, Ketua, atau Super Admin setelah masuk.</div>`; return; }
-      const masuk = state.laporan.filter(l => l.jenis === 'Masuk').reduce((a, b) => a + Number(b.nominal), 0);
-      const keluar = state.laporan.filter(l => l.jenis === 'Keluar').reduce((a, b) => a + Number(b.nominal), 0);
-      const saldo = masuk - keluar;
-      const fmt = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+    let selectedReportYear = new Date().getFullYear();
+    let selectedReportAgendaId = '';
 
-      container.innerHTML = `
-        ${subPageHeader("Laporan Kas Majelis", "Transparansi Infaq & Pengeluaran")}
-
-        <div class="bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] rounded-3xl p-5 text-white shadow-md">
-          <p class="text-xs text-sky-100">Saldo Kas Saat Ini</p>
-          <p class="text-2xl font-extrabold mt-0.5 tabular-nums">${fmt(saldo)}</p>
-          <div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/20 text-xs">
-            <div>
-              <p class="text-sky-100 text-[11px]">Total Pemasukan</p>
-              <p class="font-extrabold text-emerald-300">+${fmt(masuk)}</p>
-            </div>
-            <div>
-              <p class="text-sky-100 text-[11px]">Total Pengeluaran</p>
-              <p class="font-extrabold text-amber-300">-${fmt(keluar)}</p>
-            </div>
-          </div>
-        </div>
-
-        ${['super_admin','ketua','bendahara'].includes(currentProfile?.role) ? `
-          <div class="bg-white rounded-3xl p-4 border border-blue-100">
-            <h3 class="font-extrabold text-xs text-[#0f2952] mb-2.5">Catat Transaksi Kas</h3>
-            <form onsubmit="addLaporan(event)" class="space-y-2.5">
-              <input id="lpKet" type="text" required placeholder="Keterangan (mis: Infaq Pengajian)" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
-              <div class="grid grid-cols-2 gap-2">
-                <select id="lpJenis" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
-                  <option value="Masuk">Pemasukan (+)</option>
-                  <option value="Keluar">Pengeluaran (-)</option>
-                </select>
-                <input id="lpNominal" type="number" min="100" required placeholder="Nominal (Rp)" class="px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">
-              </div>
-              <button type="submit" class="w-full bg-blue-700 text-white font-bold text-xs rounded-xl py-2.5">Simpan Transaksi</button>
-            </form>
-          </div>
-        ` : ''}
-
-        <div class="bg-white rounded-3xl border border-blue-100 divide-y divide-slate-100 overflow-hidden">
-          ${state.laporan.map(l => `
-            <div class="p-4 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <p class="font-bold text-xs text-[#0f2952] truncate">${l.keterangan}</p>
-                <p class="text-[11px] text-slate-400 mt-0.5">${l.tanggal}</p>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-xs font-extrabold tabular-nums ${l.jenis === 'Masuk' ? 'text-emerald-600' : 'text-rose-600'}">
-                  ${l.jenis === 'Masuk' ? '+' : '-'}${fmt(l.nominal)}
-                </span>
-                ${state.isAdmin ? `<button onclick="deleteLaporan('${l.id}')" class="text-slate-300 hover:text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>` : ''}
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
+    function reportEscape(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+    function reportDate(value) {
+      if (!value) return '—';
+      const d = new Date(value + (String(value).length === 10 ? 'T00:00:00' : ''));
+      return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+    }
+    function openReportPrint(title, content, landscape=false) {
+      const w = window.open('', '_blank');
+      if (!w) { showToast('Izinkan pop-up untuk membuat PDF','danger'); return; }
+      w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+reportEscape(title)+'</title><style>'+
+        '@page{size:A4 '+(landscape?'landscape':'portrait')+';margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#183653;font-size:11px}h1{font-size:18px;text-align:center;margin:0 0 4px;color:#0759a5}h2{font-size:13px;margin:18px 0 7px;color:#0759a5}.sub{text-align:center;color:#64748b;margin-bottom:18px}.meta{margin:10px 0 14px;color:#475569}table{width:100%;border-collapse:collapse;margin:6px 0 14px;page-break-inside:auto}thead{display:table-header-group}tr{page-break-inside:avoid}th,td{border:1px solid #cbd5e1;padding:6px;text-align:left;vertical-align:top}th{background:#eaf4ff;color:#164b7c}.total{font-weight:bold;background:#f1f7fd}.right{text-align:right}'+
+        '</style></head><body><h1>MAJELIS TA’LIM SODIKUNA</h1><div class="sub">Caringin • Kabupaten Sukabumi</div><h2 style="text-align:center">'+reportEscape(title)+'</h2>'+content+
+        '<script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>');
+      w.document.close();
+    }
+    function reportCard(icon,title,description,action,extra='') {
+      return '<div class="rounded-3xl border border-[#c9ddeb] bg-white/85 p-3.5 shadow-sm"><div class="flex items-start gap-3">'+
+        '<div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#0798d2] to-[#0755b8] text-white flex items-center justify-center text-2xl shadow-[0_5px_0_#06458f] shrink-0"><i class="fa-solid '+icon+'"></i></div>'+
+        '<div class="min-w-0 flex-1"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><h3 class="font-extrabold text-sm text-[#17466d]">'+title+'</h3><p class="text-[11px] text-slate-500 leading-relaxed mt-1">'+description+'</p></div>'+
+        '<button type="button" onclick="'+action+'" class="shrink-0 rounded-2xl bg-gradient-to-b from-[#079be3] to-[#0759c7] px-3.5 py-2.5 text-white text-xs font-extrabold shadow-md"><i class="fa-solid fa-download mr-1"></i> PDF</button></div>'+extra+'</div></div></div>';
     }
 
+    function renderLaporan(container) {
+      if (!currentUser || !['super_admin','ketua','bendahara'].includes(currentProfile?.role)) {
+        container.innerHTML = subPageHeader('Laporan dan Arsip','Unduh laporan resmi Majelis')+
+          '<div class="rounded-3xl bg-white p-5 text-center border border-blue-100"><i class="fa-solid fa-lock text-3xl text-blue-600"></i><p class="font-bold text-sm text-[#17466d] mt-3">Akses Pengurus Diperlukan</p><p class="text-xs text-slate-500 mt-1">Silakan masuk sebagai Pengurus untuk membuka laporan dan arsip.</p><button onclick="openRoleModal()" class="mt-4 rounded-xl bg-blue-700 text-white px-5 py-2.5 text-xs font-bold">Masuk Pengurus</button></div>';
+        return;
+      }
+      const years=[...new Set([new Date().getFullYear(),...state.agenda.map(a=>Number(String(a.event_date||'').slice(0,4))).filter(Boolean)])].sort((a,b)=>b-a);
+      const agendas=[...state.agenda].filter(a=>a.event_date).sort((a,b)=>String(b.event_date).localeCompare(String(a.event_date)));
+      if(!selectedReportAgendaId&&agendas.length) selectedReportAgendaId=String(agendas[0].id);
+      const masuk=state.laporan.filter(l=>l.jenis==='Masuk').reduce((n,l)=>n+Number(l.nominal||0),0);
+      const keluar=state.laporan.filter(l=>l.jenis==='Keluar').reduce((n,l)=>n+Number(l.nominal||0),0);
+      const yearOptions=years.map(y=>'<option value="'+y+'" '+(Number(y)===Number(selectedReportYear)?'selected':'')+'>'+y+'</option>').join('');
+      const agendaOptions=agendas.map(a=>'<option value="'+reportEscape(a.id)+'" '+(String(a.id)===String(selectedReportAgendaId)?'selected':'')+'>'+reportEscape(reportDate(a.event_date)+' • '+a.judul)+'</option>').join('');
+      const extraYear='<label class="block text-[11px] font-bold text-[#315775] mt-3">Tahun rekap</label><select id="reportYear" onchange="selectedReportYear=Number(this.value)" class="mt-1 w-full max-w-[190px] rounded-xl border border-[#b9d3e2] bg-white px-3 py-2.5 text-sm font-bold text-[#17466d]">'+yearOptions+'</select>';
+      const extraAgenda='<label class="block text-[11px] font-bold text-[#315775] mt-3">Tanggal / agenda</label><select id="reportAgenda" onchange="selectedReportAgendaId=this.value" class="mt-1 w-full rounded-xl border border-[#b9d3e2] bg-white px-3 py-2.5 text-xs font-bold text-[#17466d]">'+(agendaOptions||'<option value="">Belum ada agenda</option>')+'</select>';
+      container.innerHTML=subPageHeader('Laporan dan arsip','Unduh laporan resmi dalam format PDF')+
+        '<section class="rounded-3xl border border-[#c8dfed] bg-white/70 p-3.5 shadow-sm space-y-3"><div class="px-1 pt-1"><h2 class="font-extrabold text-lg text-[#174b82]">Unduh laporan PDF</h2><p class="text-xs text-slate-500 mt-1">Simpan atau cetak laporan resmi administrasi Majelis.</p></div>'+
+        reportCard('fa-calendar-days','1. Rekap absensi satu tahun','Rekap per sektor, nama jamaah, dan jumlah kehadiran Januari–Desember.','downloadAnnualAttendancePDF()',extraYear)+
+        reportCard('fa-clipboard-check','2. Rekap absensi per tanggal pengajian','Pilih agenda, lalu unduh daftar hadir seluruh sektor.','downloadAgendaAttendancePDF()',extraAgenda)+
+        reportCard('fa-users','3. Data jamaah','Daftar nomor anggota, nama, status, dan pengelompokan per sektor.','downloadJamaahPDF()')+
+        reportCard('fa-wallet','4. Laporan keuangan','Rincian pemasukan, pengeluaran, saldo akhir, dan total transaksi.','downloadFinancePDF()','<p class="text-[11px] text-slate-500 mt-2">Saldo saat ini: <strong class="text-[#087c65]">Rp '+(masuk-keluar).toLocaleString('id-ID')+'</strong></p><button onclick="navigateTo(\\'kas\\')" class="mt-2 text-[11px] font-bold text-blue-700 underline">Kelola transaksi kas</button>')+
+        '<p class="px-1 pt-1 text-[11px] leading-relaxed text-slate-500">Setelah jendela cetak terbuka, pilih “Simpan sebagai PDF” pada perangkat HP atau komputer.</p></section>';
+    }
+
+    function downloadAnnualAttendancePDF() {
+      const year=Number(document.getElementById('reportYear')?.value||selectedReportYear);
+      const yearAgendas=state.agenda.filter(a=>String(a.event_date||'').startsWith(String(year)));
+      const rows=attendanceRows.filter(r=>yearAgendas.some(a=>String(a.id)===String(r.agenda_id)));
+      const st=r=>String(r.status||'').toLowerCase();
+      let body='<div class="meta">Tahun: <b>'+year+'</b> • Total jamaah: <b>'+state.jamaah.length+'</b> • Total agenda: <b>'+yearAgendas.length+'</b></div>';
+      for(const sector of SECTOR_ORDER){
+        const members=state.jamaah.filter(j=>j.sector===sector); if(!members.length) continue;
+        let totals={hadir:0,izin:0,alpa:0};
+        body+='<h2>'+reportEscape(sector)+'</h2><table><thead><tr><th>No.</th><th>Nama Jamaah</th><th>Hadir</th><th>Izin</th><th>Alpa</th><th>Total Hadir</th></tr></thead><tbody>';
+        members.forEach((j,i)=>{const own=rows.filter(r=>String(r.jamaah_id)===String(j.id));const c={hadir:own.filter(r=>st(r)==='hadir').length,izin:own.filter(r=>st(r)==='izin').length,alpa:own.filter(r=>st(r)==='alpa').length};totals.hadir+=c.hadir;totals.izin+=c.izin;totals.alpa+=c.alpa;body+='<tr><td>'+(i+1)+'</td><td>'+reportEscape(j.nama)+'</td><td>'+c.hadir+'</td><td>'+c.izin+'</td><td>'+c.alpa+'</td><td><b>'+c.hadir+'</b></td></tr>';});
+        body+='<tr class="total"><td colspan="2">TOTAL HADIR</td><td>'+totals.hadir+'</td><td>'+totals.izin+'</td><td>'+totals.alpa+'</td><td>'+totals.hadir+'</td></tr></tbody></table>';
+      }
+      openReportPrint('REKAP ABSENSI TAHUN '+year,body,true);
+    }
+
+    function downloadAgendaAttendancePDF() {
+      const id=document.getElementById('reportAgenda')?.value||selectedReportAgendaId;
+      const agenda=state.agenda.find(a=>String(a.id)===String(id));
+      if(!agenda) return showToast('Agenda belum tersedia untuk dicetak','danger');
+      const rows=attendanceRows.filter(r=>String(r.agenda_id)===String(agenda.id));
+      let body='<div class="meta">Tanggal: <b>'+reportEscape(reportDate(agenda.event_date))+'</b><br>Agenda: <b>'+reportEscape(agenda.judul)+'</b></div>';
+      for(const sector of SECTOR_ORDER){
+        const members=state.jamaah.filter(j=>j.sector===sector); if(!members.length) continue;
+        body+='<h2>'+reportEscape(sector)+'</h2><table><thead><tr><th>No.</th><th>Nama Jamaah</th><th>Status Kehadiran</th></tr></thead><tbody>';
+        members.forEach((j,i)=>{const r=rows.find(x=>String(x.jamaah_id)===String(j.id));const st=String(r?.status||'belum').toLowerCase();body+='<tr><td>'+(i+1)+'</td><td>'+reportEscape(j.nama)+'</td><td>'+({hadir:'Hadir',izin:'Izin',alpa:'Alpa',belum:'Belum tercatat'}[st]||'Belum tercatat')+'</td></tr>';});
+        body+='</tbody></table>';
+      }
+      openReportPrint('REKAP ABSENSI PERTANGGAL PENGAJIAN',body);
+    }
+
+    function downloadJamaahPDF() {
+      let body='<div class="meta">Jumlah jamaah: <b>'+state.jamaah.length+'</b></div>';
+      for(const sector of SECTOR_ORDER){
+        const members=state.jamaah.filter(j=>j.sector===sector); if(!members.length) continue;
+        body+='<h2>'+reportEscape(sector)+'</h2><table><thead><tr><th>No.</th><th>No. Anggota</th><th>Nama Jamaah</th><th>Status</th></tr></thead><tbody>';
+        members.forEach((j,i)=>body+='<tr><td>'+(i+1)+'</td><td>'+reportEscape(j.member_no||'—')+'</td><td>'+reportEscape(j.nama)+'</td><td>'+reportEscape(j.status||'—')+'</td></tr>');
+        body+='</tbody></table>';
+      }
+      openReportPrint('DATA JAMAAH MAJELIS TA’LIM SODIKUNA',body);
+    }
+
+    function downloadFinancePDF() {
+      const list=[...state.laporan].sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
+      const masuk=list.filter(l=>l.jenis==='Masuk').reduce((n,l)=>n+Number(l.nominal||0),0);
+      const keluar=list.filter(l=>l.jenis==='Keluar').reduce((n,l)=>n+Number(l.nominal||0),0);
+      let body='<div class="meta">Total transaksi: <b>'+list.length+'</b> • Saldo akhir: <b>Rp '+(masuk-keluar).toLocaleString('id-ID')+'</b></div><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Jenis</th><th>Nominal</th></tr></thead><tbody>';
+      list.forEach(l=>body+='<tr><td>'+reportEscape(reportDate(l.tanggal))+'</td><td>'+reportEscape(l.keterangan)+'</td><td>'+reportEscape(l.jenis)+'</td><td>Rp '+Number(l.nominal||0).toLocaleString('id-ID')+'</td></tr>');
+      body+='<tr class="total"><td colspan="3">TOTAL PEMASUKAN</td><td>Rp '+masuk.toLocaleString('id-ID')+'</td></tr><tr class="total"><td colspan="3">TOTAL PENGELUARAN</td><td>Rp '+keluar.toLocaleString('id-ID')+'</td></tr><tr class="total"><td colspan="3">SALDO AKHIR</td><td>Rp '+(masuk-keluar).toLocaleString('id-ID')+'</td></tr></tbody></table>';
+      openReportPrint('LAPORAN KEUANGAN MAJELIS',body);
+    }
+
+    function renderLaporanKas(container) {
+      const masuk=state.laporan.filter(l=>l.jenis==='Masuk').reduce((a,b)=>a+Number(b.nominal),0),keluar=state.laporan.filter(l=>l.jenis==='Keluar').reduce((a,b)=>a+Number(b.nominal),0),fmt=n=>'Rp '+Number(n).toLocaleString('id-ID');
+      container.innerHTML=subPageHeader('Laporan Kas Majelis','Transparansi Infaq & Pengeluaran')+
+        '<div class="bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] rounded-3xl p-5 text-white shadow-md"><p class="text-xs text-sky-100">Saldo Kas Saat Ini</p><p class="text-2xl font-extrabold mt-0.5">'+fmt(masuk-keluar)+'</p><div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/20 text-xs"><div><p class="text-sky-100">Total Pemasukan</p><p class="font-extrabold text-emerald-300">+'+fmt(masuk)+'</p></div><div><p class="text-sky-100">Total Pengeluaran</p><p class="font-extrabold text-amber-300">-'+fmt(keluar)+'</p></div></div></div>'+
+        '<div class="bg-white rounded-3xl p-4 border border-blue-100"><h3 class="font-extrabold text-xs mb-2.5">Catat Transaksi Kas</h3><form onsubmit="addLaporan(event)" class="space-y-2.5"><input id="lpKet" type="text" required placeholder="Keterangan" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><div class="grid grid-cols-2 gap-2"><select id="lpJenis" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><option value="Masuk">Pemasukan (+)</option><option value="Keluar">Pengeluaran (-)</option></select><input id="lpNominal" type="number" min="100" required placeholder="Nominal (Rp)" class="px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"></div><button class="w-full bg-blue-700 text-white font-bold text-xs rounded-xl py-2.5">Simpan Transaksi</button></form></div>'+
+        '<div class="bg-white rounded-3xl border border-blue-100 divide-y divide-slate-100 overflow-hidden">'+state.laporan.map(l=>'<div class="p-4 flex items-center justify-between"><div><p class="font-bold text-xs">'+reportEscape(l.keterangan)+'</p><p class="text-[11px] text-slate-400">'+reportEscape(l.tanggal)+'</p></div><strong class="text-xs">'+(l.jenis==='Masuk'?'+':'-')+fmt(l.nominal)+'</strong></div>').join('')+'</div>';
+    }
     async function addLaporan(e) {
       e.preventDefault(); if(!['super_admin','ketua','bendahara'].includes(currentProfile?.role)) return showToast('Akses bendahara/ketua diperlukan','danger');
       const {error}=await supabaseClient.from('finance').insert({transaction_date:new Date().toISOString().slice(0,10),description:document.getElementById('lpKet').value.trim(),type:document.getElementById('lpJenis').value==='Masuk'?'masuk':'keluar',amount:Number(document.getElementById('lpNominal').value),created_by:currentUser.id});
@@ -1664,7 +1714,7 @@
             if (!session) { currentUser=null; currentProfile=null; state.isAdmin=false; }
             else { currentUser=session.user; try { await loadProfile(); await refreshAllData(); } catch(err) { console.error(err); showToast('Data belum dapat diperbarui: ' + err.message, 'danger'); } }
             syncRoleUI();
-            if (['jamaah','agenda','pengumuman','laporan','dokumentasi','absensi'].includes(currentRoute)) navigateTo(currentRoute);
+            if (['jamaah','agenda','pengumuman','laporan','kas','dokumentasi','absensi'].includes(currentRoute)) navigateTo(currentRoute);
             else if (currentRoute === 'beranda') navigateTo('beranda');
           });
         }
