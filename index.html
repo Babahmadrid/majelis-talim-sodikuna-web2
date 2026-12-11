@@ -1206,15 +1206,45 @@
       }
     }
 
+    const ASMAUL_ARAB_HARAKAT = [
+      "الرَّحْمَٰنُ","الرَّحِيمُ","الْمَلِكُ","الْقُدُّوسُ","السَّلَامُ","الْمُؤْمِنُ","الْمُهَيْمِنُ","الْعَزِيزُ","الْجَبَّارُ","الْمُتَكَبِّرُ",
+      "الْخَالِقُ","الْبَارِئُ","الْمُصَوِّرُ","الْغَفَّارُ","الْقَهَّارُ","الْوَهَّابُ","الرَّزَّاقُ","الْفَتَّاحُ","الْعَلِيمُ","الْقَابِضُ",
+      "الْبَاسِطُ","الْخَافِضُ","الرَّافِعُ","الْمُعِزُّ","الْمُذِلُّ","السَّمِيعُ","الْبَصِيرُ","الْحَكَمُ","الْعَدْلُ","اللَّطِيفُ",
+      "الْخَبِيرُ","الْحَلِيمُ","الْعَظِيمُ","الْغَفُورُ","الشَّكُورُ","الْعَلِيُّ","الْكَبِيرُ","الْحَفِيظُ","الْمُقِيتُ","الْحَسِيبُ",
+      "الْجَلِيلُ","الْكَرِيمُ","الرَّقِيبُ","الْمُجِيبُ","الْوَاسِعُ","الْحَكِيمُ","الْوَدُودُ","الْمَجِيدُ","الْبَاعِثُ","الشَّهِيدُ",
+      "الْحَقُّ","الْوَكِيلُ","الْقَوِيُّ","الْمَتِينُ","الْوَلِيُّ","الْحَمِيدُ","الْمُحْصِي","الْمُبْدِئُ","الْمُعِيدُ","الْمُحْيِي",
+      "الْمُمِيتُ","الْحَيُّ","الْقَيُّومُ","الْوَاجِدُ","الْمَاجِدُ","الْوَاحِدُ","الْأَحَدُ","الصَّمَدُ","الْقَادِرُ","الْمُقْتَدِرُ",
+      "الْمُقَدِّمُ","الْمُؤَخِّرُ","الْأَوَّلُ","الْآخِرُ","الظَّاهِرُ","الْبَاطِنُ","الْوَالِي","الْمُتَعَالِي","الْبَرُّ","التَّوَّابُ",
+      "الْمُنْتَقِمُ","الْعَفُوُّ","الرَّؤُوفُ","مَالِكُ الْمُلْكِ","ذُو الْجَلَالِ وَالْإِكْرَامِ","الْمُقْسِطُ","الْجَامِعُ","الْغَنِيُّ","الْمُغْنِي","الْمَانِعُ",
+      "الضَّارُّ","النَّافِعُ","النُّورُ","الْهَادِي","الْبَدِيعُ","الْبَاقِي","الْوَارِثُ","الرَّشِيدُ","الصَّبُورُ"
+    ];
+    const ASMAUL_GRADIENTS = [
+      "from-sky-100 via-blue-50 to-indigo-100","from-emerald-100 via-teal-50 to-cyan-100",
+      "from-amber-100 via-yellow-50 to-orange-100","from-violet-100 via-purple-50 to-fuchsia-100",
+      "from-rose-100 via-pink-50 to-orange-100","from-cyan-100 via-sky-50 to-blue-100",
+      "from-lime-100 via-green-50 to-emerald-100","from-indigo-100 via-blue-50 to-slate-100",
+      "from-orange-100 via-amber-50 to-yellow-100","from-fuchsia-100 via-pink-50 to-rose-100"
+    ];
+
     function buildAsmaulCards(list) {
-      return list.map(item => `
-        <div class="bg-white rounded-2xl p-4 border border-blue-100 text-center shadow-2xs">
-          <span class="inline-block text-[10px] font-extrabold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">#${item.urutan}</span>
-          <p class="font-arab text-2xl font-bold text-[#0f2952] my-2" dir="rtl">${item.arab}</p>
-          <h4 class="font-bold text-xs text-slate-800">${item.latin}</h4>
-          <p class="text-[11px] text-slate-500 mt-1 leading-snug">${item.arti}</p>
-        </div>
-      `).join('');
+      return list.map(item => {
+        const index = Math.max(0, Number(item.urutan || 1) - 1);
+        const arabic = ASMAUL_ARAB_HARAKAT[index] || item.arab;
+        const gradient = ASMAUL_GRADIENTS[index % ASMAUL_GRADIENTS.length];
+        return \`
+          <div dir="rtl" class="bg-gradient-to-br \${gradient} rounded-2xl p-4 border border-white/80 text-right shadow-sm min-h-[150px] flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold text-slate-700 bg-white/65 px-2.5 py-1 rounded-full">#\${item.urutan}</span>
+              <span class="text-[9px] font-bold text-slate-600 tracking-wide">الْأَسْمَاءُ الْحُسْنَىٰ</span>
+            </div>
+            <p class="font-arab text-[27px] leading-[1.9] font-bold text-slate-900 my-3 text-center" dir="rtl" lang="ar">\${arabic}</p>
+            <div class="text-center" dir="ltr">
+              <h4 class="font-bold text-xs text-slate-800">\${item.latin}</h4>
+              <p class="text-[11px] text-slate-600 mt-1 leading-snug">\${item.arti}</p>
+            </div>
+          </div>
+        \`;
+      }).join('');
     }
 
     function filterAsmaul(q) {
