@@ -1652,14 +1652,9 @@
       try {
         // Minta Supabase mengembalikan ID yang benar-benar terhapus.
         // DELETE tanpa select dapat tampak sukses meskipun RLS menolak baris.
-        const {data:deletedRows,error}=await supabaseClient
-          .from('agenda')
-          .delete()
-          .eq('id',id)
-          .select('id');
-        if(error) throw error;
-        if(!Array.isArray(deletedRows)||!deletedRows.some(row=>String(row.id)===String(id))) {
-          throw new Error('Agenda tidak terhapus di database. Periksa izin DELETE pada tabel agenda (RLS) atau akses pengurus.');
+        const result=await callJamaahAccess('agenda_mutate',{operation:'delete',id},pinSessionToken);
+        if(!result?.ok||String(result.deleted_id)!==String(id)) {
+          throw new Error('Server tidak mengonfirmasi penghapusan agenda.');
         }
         await refreshAllData();
         if(state.agenda.some(item=>String(item.id)===String(id))) {
