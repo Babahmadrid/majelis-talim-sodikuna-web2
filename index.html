@@ -1987,55 +1987,25 @@
     }
 
     function renderCouponExchangeRegister(recipients,title,year) {
-      try { localStorage.setItem('sodikuna_coupon_register_'+(title.includes('QURBAN')?'qurban':'sembako'),JSON.stringify({recipients,title,year})); } catch(e) { console.warn('Daftar kupon tidak dapat disimpan',e); }
+      const storageKey='sodikuna_coupon_register_'+(title.includes('QURBAN')?'qurban':'sembako');
+      try { localStorage.setItem(storageKey,JSON.stringify({recipients,title,year})); } catch(e) { console.warn('Daftar kupon tidak dapat disimpan',e); }
       const host=document.getElementById('couponExchangeRegister'); if(!host)return;
       const groups={}; recipients.forEach(r=>{const k=r.sector||'Tanpa sektor';(groups[k]??=[]).push(r);});
       const sectors=Object.keys(groups).sort((a,b)=>{const ai=SECTOR_ORDER.indexOf(a),bi=SECTOR_ORDER.indexOf(b);return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b,'id');});
       const safe=reportEscape;
-      const sections=sectors.map(sector=>{
-        const rows=groups[sector].map((r,i)=>'<tr><td>'+ (i+1) +'</td><td class="strong">'+safe(r.number)+'</td><td>'+safe(r.nama)+'</td><td><div class="signature-line"></div></td></tr>').join('');
-        return '<section class="coupon-register-sector"><header><div class="eyebrow">DAFTAR PENUKARAN KUPON</div><h3>'+safe(title)+'</h3><p>Yayasan Sodikuna • Majelis Ta’lim Sodikuna</p><p>Tahun '+safe(year)+' • Sektor '+safe(sector)+'</p><small>Caringin • Kabupaten Sukabumi</small></header><div class="table-scroll"><table><thead><tr><th>No.</th><th>No Kupon</th><th>Nama</th><th>Tanda Tangan</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>';
-      }).join('');
-      host.innerHTML='<div class="register-heading"><div><h3>Daftar Tanda Tangan Penukaran Kupon</h3><p>'+recipients.length+' penerima • '+sectors.length+' sektor</p></div><button type="button" id="couponRegisterPrint">Cetak Daftar</button></div>'+sections;
-      document.getElementById('couponRegisterPrint')?.addEventListener('click',()=>{
-        const w=window.open('','_blank'); if(!w){showToast('Izinkan pop-up untuk mencetak daftar','danger');return;}
-        const css='body{font-family:Arial,sans-serif;color:#12345a;font-size:11px;margin:12mm}.coupon-register-sector{margin-bottom:18px;border:1px solid #b9cfe3;page-break-inside:avoid}header{background:#0759a8;color:white;padding:12px}header h3{font-size:16px;margin:5px 0}header p{margin:4px 0}header small{font-size:9px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left}th{background:#eaf4ff}.signature-line{height:28px;border-bottom:1px dotted #64748b}.register-heading,button{display:none}.strong{font-weight:bold}';
-        w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Daftar Tanda Tangan Kupon</title><style>'+css+'</style></head><body>'+sections+'</body></html>'); w.document.close(); w.focus(); setTimeout(()=>w.print(),350);
+      const tableRows=sector=>groups[sector].map((r,i)=>'<tr><td class="coupon-number">'+safe(r.number)+'</td><td class="coupon-name">'+safe(r.nama)+'</td><td class="coupon-note"></td></tr>').join('');
+      const sections=sectors.map(sector=>'<section class="coupon-register-sector"><div class="coupon-sector-title"><span>'+safe(sector)+'</span><small>'+groups[sector].length+' penerima</small></div><div class="coupon-table-wrap"><table><thead><tr><th>No Kupon</th><th>Nama</th><th>Keterangan</th></tr></thead><tbody>'+tableRows(sector)+'</tbody></table></div></section>').join('');
+      host.innerHTML='<div class="coupon-register-toolbar"><div><h3>Rekap Penerima Kupon</h3><p>'+recipients.length+' penerima • '+sectors.length+' sektor</p></div><button type="button" id="couponRegisterPdf"><i class="fa-solid fa-file-pdf mr-1"></i>Unduh PDF</button></div>'+sections;
+      document.getElementById('couponRegisterPdf')?.addEventListener('click',()=>{
+        const w=window.open('','_blank'); if(!w){showToast('Izinkan pop-up untuk mengunduh PDF','danger');return;}
+        const pdfSections=sectors.map(sector=>'<section class="pdf-sector"><div class="pdf-header"><div class="pdf-org">YAYASAN SODIKUNA</div><div class="pdf-sub">MAJELIS TA’LIM SODIKUNA</div><h1>'+safe(title)+'</h1><div class="pdf-year">TAHUN '+safe(year)+'</div><div class="pdf-location">Caringin • Kabupaten Sukabumi</div></div><h2>REKAP PENERIMA KUPON</h2><div class="pdf-sector-name">SEKTOR '+safe(sector)+'</div><table><thead><tr><th style="width:20%">No Kupon</th><th style="width:42%">Nama</th><th>Keterangan</th></tr></thead><tbody>'+tableRows(sector)+'</tbody></table><div class="pdf-footer">Yayasan Sodikuna • Majelis Ta’lim Sodikuna</div></section>').join('');
+        const css='@page{size:A4 portrait;margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#173b5d;font-size:11pt;margin:0}.pdf-sector{page-break-after:always;break-after:page}.pdf-sector:last-child{page-break-after:auto;break-after:auto}.pdf-header{background:linear-gradient(110deg,#064b91,#0784df);color:white;text-align:center;padding:18px 14px 13px;border-bottom:5px solid #f4c843}.pdf-org{font-size:17pt;font-weight:800;letter-spacing:1.5px}.pdf-sub{font-size:10pt;margin-top:5px}.pdf-header h1{font-size:17pt;margin:12px 0 7px}.pdf-year{display:inline-block;background:#f4c843;color:#17466d;border-radius:20px;padding:5px 16px;font-weight:bold}.pdf-location{font-size:9pt;margin-top:8px}.pdf-sector h2{text-align:center;font-size:14pt;margin:22px 0 8px}.pdf-sector-name{font-size:13pt;font-weight:bold;color:#075da8;margin:0 0 10px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #9bb5cb;padding:10px 9px;text-align:left}th{background:#e7f2fc;color:#17466d;font-size:10pt}td{height:35px}.pdf-footer{margin-top:24px;text-align:right;color:#647b8d;font-size:8pt}.coupon-number{font-weight:800;color:#17466d}';
+        w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rekap Penerima Kupon</title><style>'+css+'</style></head><body>'+pdfSections+'</body></html>');
+        w.document.close();w.focus();setTimeout(()=>w.print(),500);
       });
       host.scrollIntoView({behavior:'smooth',block:'start'});
     }
-function printJamaahCoupons(type) {
-      if(!currentUser || !['super_admin','ketua','bendahara'].includes(currentProfile?.role)){showToast('Akses Pengurus diperlukan','danger');return;}
-      const selected=[...(document.getElementById('couponNames')?.selectedOptions||[])].map(o=>Number(o.value)).filter(Number.isInteger);
-      const year=String(document.getElementById('couponYear')?.value||'').trim(),start=Number(document.getElementById('couponNumber')?.value);
-      if(!Number.isInteger(start)||start<1||start>999999){showToast('Masukkan nomor kupon awal yang valid','danger');return;}
-      if(!/^20[0-9]{2}$/.test(year)){showToast('Masukkan tahun yang valid','danger');return;}
-      if(!selected.length){showToast('Pilih minimal satu nama penerima','danger');return;}
-      const list=selected.map(i=>state.jamaah[i]).filter(j=>j&&String(j.status||'').toLowerCase()==='aktif');
-      if(!list.length||start+list.length-1>999999){showToast('Daftar penerima atau rentang nomor tidak valid','danger');return;}
-      const title=type==='sembako'?'KUPON SEMBAKO RAMADHAN':'KUPON DAGING QURBAN',color=type==='sembako'?'#0759a8':'#123c69';
-      const recipients=list.map((j,i)=>({number:String(start+i).padStart(3,'0'),nama:j.nama||'',sector:j.sector||'—'}));
-      let combined=recipients;
-      try {
-        const key='sodikuna_coupon_register_'+(type==='qurban'?'qurban':'sembako');
-        const previous=JSON.parse(localStorage.getItem(key)||'null');
-        if(previous&&Array.isArray(previous.recipients)){
-          const recordKey=r=>String(r.sector||'Tanpa sektor').trim().toLocaleLowerCase('id')+'::'+String(r.number).trim();
-          const byNumber=new Map(previous.recipients.map(r=>[recordKey(r),r]));
-          recipients.forEach(r=>byNumber.set(recordKey(r),r));
-          combined=[...byNumber.values()];
-        }
-      } catch(e) { console.warn('Riwayat daftar kupon tidak dapat digabung',e); }
-      renderCouponExchangeRegister(combined,title,year);
-      const w=window.open('','_blank');if(!w){showToast('Izinkan pop-up untuk membuat kupon','danger');return;}
-      const data=JSON.stringify({title,color,year,recipients}).replace(/</g,'\\u003c');
-      let html='<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kupon Massal</title><style>body{font-family:Arial;background:#eef4fb;padding:18px;color:#123c69}.top{position:sticky;top:0;background:#eef4fb;padding:12px;text-align:center}.btn{background:#075fb5;color:white;border:0;border-radius:12px;padding:12px 18px;font-weight:bold}.item{background:white;padding:12px;margin:12px auto;border-radius:14px;max-width:420px}.item a{display:inline-block;margin-top:8px;color:#075fb5;font-weight:bold}.status{text-align:center;font-size:13px}</style></head><body><div class="top"><h3>Menyiapkan '+recipients.length+' kupon</h3><p id="status" class="status">Membuat gambar kupon...</p><button id="all" class="btn" disabled>Unduh Semua PNG</button></div><div id="list"></div><script>const D='+data+';function esc(v){return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\\x27/g,"&apos;")}function svg(r){let rows=[["NO. KUPON",r.number],["NAMA",r.nama],["SEKTOR",r.sector]];return \'<svg xmlns="http://www.w3.org/2000/svg" width="972" height="612" viewBox="0 0 324 204"><defs><linearGradient id="bg"><stop stop-color="#fff"/><stop offset="1" stop-color="#eaf4ff"/></linearGradient><linearGradient id="hd"><stop stop-color="#063b79"/><stop offset="1" stop-color="\'+D.color+\'"/></linearGradient></defs><rect x="2" y="2" width="320" height="200" rx="10" fill="url(#bg)" stroke="\'+D.color+\'" stroke-width="4"/><path d="M4 14Q4 4 14 4H310Q320 4 320 14V87H4Z" fill="url(#hd)"/><path d="M4 85H320" stroke="#e7c75d" stroke-width="4"/><g fill="#fff" text-anchor="middle" font-family="Arial"><text x="162" y="27" font-size="14" font-weight="bold">YAYASAN SODIKUNA</text><text x="162" y="44" font-size="9">MAJELIS TA’LIM SODIKUNA</text><text x="162" y="72" font-size="20" font-weight="bold">\'+esc(D.title)+\'</text></g>\'+rows.map((r,i)=>\'<rect x="14" y="\'+(94+i*29)+\'" width="83" height="23" rx="4" fill="\'+D.color+\'"/><text x="19" y="\'+(109+i*29)+\'" fill="#fff" font-family="Arial" font-size="10" font-weight="bold">\'+esc(r[0])+\'</text><rect x="104" y="\'+(94+i*29)+\'" width="206" height="23" rx="4" fill="none" stroke="#8cb4d8"/><text x="111" y="\'+(109+i*29)+\'" fill="#123c69" font-family="Arial" font-size="11" font-weight="bold">\'+esc(r[1])+\'</text>\').join("")+\'<text x="14" y="190" fill="#68829c" font-family="Arial" font-size="8">CARINGIN • KABUPATEN SUKABUMI</text><rect x="238" y="178" width="72" height="17" rx="8" fill="#f4c84c"/><text x="274" y="190" text-anchor="middle" fill="#123c69" font-family="Arial" font-size="9" font-weight="bold">TAHUN \'+D.year+\'</text></svg>\'}async function run(){let files=[];for(let i=0;i<D.recipients.length;i++){let r=D.recipients[i];document.getElementById("status").textContent="Membuat kupon "+(i+1)+" dari "+D.recipients.length;let u=URL.createObjectURL(new Blob([svg(r)],{type:"image/svg+xml"}));try{let im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=u});let c=document.createElement("canvas");c.width=972;c.height=612;c.getContext("2d").drawImage(im,0,0);let blob=await new Promise(ok=>c.toBlob(ok,"image/png"));let url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=r.number+"-"+r.nama.replace(/[^a-z0-9-_ ]/gi,"").trim().replace(/\\s+/g,"-")+".png";a.textContent="Unduh kupon "+r.number+" • "+r.nama;files.push({url,name:a.download});let div=document.createElement("div");div.className="item";div.textContent=a.textContent+" ";div.appendChild(a);document.getElementById("list").appendChild(div);}finally{URL.revokeObjectURL(u)}}document.getElementById("status").textContent=files.length+" kupon siap.";let btn=document.getElementById("all");btn.disabled=false;btn.onclick=()=>{files.forEach((f,i)=>setTimeout(()=>{let a=document.createElement("a");a.href=f.url;a.download=f.name;document.body.appendChild(a);a.click();a.remove()},i*350));document.getElementById("status").textContent="Unduhan semua kupon dimulai. Jika browser meminta izin beberapa unduhan, pilih Izinkan."}}run().catch(e=>document.getElementById("status").textContent="Gagal membuat kupon: "+e.message);<\/script></body></html>';
-      w.document.write(html);w.document.close();
-    }
 
-    // =========================================================================
-    // 16. TAB PENGURUS (KONTAK & PROFIL MAJELIS CARINGIN SUKABUMI)
-    // =========================================================================
     function renderPengurusPage(container) {
       const pengurusList = [
         { jabatan: "Pimpinan / Dewan Guru", nama: "Ust. H. Ridwan Kamiluddin", hp: "0812-8899-1122" },
