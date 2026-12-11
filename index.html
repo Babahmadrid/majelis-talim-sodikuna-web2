@@ -1519,7 +1519,7 @@
     }
     function changeAbsenSectorDate(val){selectedAbsenDate=val||'';renderAbsensiSektor(document.getElementById('mainContent'));}
     
-    let attendanceQRStream=null, attendanceQRActive=false, attendanceQRBusy=false, attendanceQRPerson=null;
+    let attendanceQRStream=null, attendanceQRActive=false, attendanceQRBusy=false, attendanceQRPerson=null, attendanceQRLastRaw='', attendanceQRLastAt=0;
     const attendanceVoiceBase='https://vmdjbfvowsytmftdgpqa.supabase.co/storage/v1/object/public/absensi-voice/';
     let attendanceVoiceAudio=null;
     let attendanceVoiceCurrentFile='';
@@ -1563,11 +1563,11 @@
       const video=document.getElementById('attendanceQRVideo'),msg=document.getElementById('attendanceQRMessage');if(!video)return;
       if(!('BarcodeDetector' in window)){if(msg)msg.textContent='Pemindai QR tidak didukung browser ini. Gunakan Chrome terbaru.';return;}
       try{const detector=new BarcodeDetector({formats:['qr_code']});attendanceQRStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=attendanceQRStream;await video.play();attendanceQRActive=true;
-        const scan=async()=>{if(!attendanceQRActive||attendanceQRBusy)return;try{if(video.readyState>=2){const codes=await detector.detect(video);if(codes.length){attendanceQRBusy=true;let data={};try{data=JSON.parse(codes[0].rawValue)}catch(_){}const raw=codes[0].rawValue;const j=state.jamaah.find(x=>String(x.id)===String(data.id)||String(x.member_no)===String(data.member_no||raw));
+        const scan=async()=>{if(!attendanceQRActive||attendanceQRBusy)return;try{if(video.readyState>=2){const codes=await detector.detect(video);if(codes.length){const raw=codes[0].rawValue;const now=Date.now();if(raw===attendanceQRLastRaw&&now-attendanceQRLastAt<2500){if(attendanceQRActive)requestAnimationFrame(scan);return;}attendanceQRLastRaw=raw;attendanceQRLastAt=now;attendanceQRBusy=true;let data={};try{data=JSON.parse(raw)}catch(_){}const j=state.jamaah.find(x=>String(x.id)===String(data.id)||String(x.member_no)===String(data.member_no||raw));
           if(j){attendanceQRPerson=j;const details=document.getElementById('attendanceQRDetails'),badge=document.getElementById('qrPersonBadge'),name=document.getElementById('qrPersonName'),no=document.getElementById('qrPersonNo'),sector=document.getElementById('qrPersonSector'),status=document.getElementById('qrPersonStatus'),msg2=document.getElementById('attendanceQRMessage');if(details)details.classList.remove('hidden');if(badge)badge.textContent='HADIR';if(name)name.textContent=j.nama;if(no)no.textContent=j.member_no||'—';if(sector)sector.textContent=j.sector||'—';
             const exists=attendanceRows.find(x=>String(x.attendance_date||'')===String(selectedAbsenDate)&&String(x.jamaah_id)===String(j.id));
             if(exists){if(status)status.textContent=String(exists.status).toUpperCase();if(msg2)msg2.textContent='Jamaah sudah memiliki catatan absensi hari ini.';playAttendanceVoice('qr-duplikat.mp3');}
-            else{if(status)status.textContent='HADIR';if(msg2)msg2.textContent='Absensi berhasil dicatat.';stopAttendanceQR();playAttendanceVoice('qr-berhasil.mp3');await setAbsen(j.id,'Hadir',true);return;}
+            else{if(status)status.textContent='HADIR';if(msg2)msg2.textContent='Absensi berhasil dicatat. Silakan pindai QR jamaah berikutnya.';playAttendanceVoice('qr-berhasil.mp3');await setAbsen(j.id,'Hadir',true);}
           }else{if(msg2)msg2.textContent='QR tidak terdaftar. Silakan periksa kartu jamaah.';playAttendanceVoice('qr-tidak-terdaftar.mp3');}
           attendanceQRBusy=false;}}}catch(e){console.warn('QR scan:',e);}if(attendanceQRActive&&!attendanceQRBusy)requestAnimationFrame(scan);};requestAnimationFrame(scan);
       }catch(e){if(msg)msg.textContent='Kamera tidak dapat dibuka: '+e.message;stopAttendanceQR();}
@@ -1580,7 +1580,7 @@
       const status=st==='Hadir'?'hadir':st==='Izin'?'izin':'sakit';
       const existing=attendanceRows.find(x=>String(x.attendance_date||'')===String(selectedAbsenDate)&&String(x.jamaah_id)===String(id));
       try{await callJamaahAccess('attendance_mutate',{operation:existing?'update':'create',data:{id:existing?.id,jamaah_id:id,attendance_date:selectedAbsenDate,status}},pinSessionToken);}catch(err){showToast('Gagal menyimpan absensi: '+(err.message||'Kesalahan server'),'danger');return;}
-      await refreshAllData();if(keepScanner){const status=document.getElementById('qrPersonStatus'),badge=document.getElementById('qrPersonBadge'),msg=document.getElementById('attendanceQRMessage');if(status)status.textContent='HADIR';if(badge)badge.textContent='BERHASIL';if(msg)msg.textContent='Absensi berhasil dicatat. Tutup kamera untuk melanjutkan.';return;}renderAbsensiSektor(document.getElementById('mainContent'));
+      await refreshAllData();if(keepScanner){const status=document.getElementById('qrPersonStatus'),badge=document.getElementById('qrPersonBadge'),msg=document.getElementById('attendanceQRMessage');if(status)status.textContent='HADIR';if(badge)badge.textContent='BERHASIL';if(msg)msg.textContent='Absensi berhasil dicatat. Silakan pindai QR jamaah berikutnya.';return;}renderAbsensiSektor(document.getElementById('mainContent'));
     }
 
     // =========================================================================
