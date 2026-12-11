@@ -1227,20 +1227,16 @@
     ];
 
     function buildAsmaulCards(list) {
-      return list.map(item => {
-        const index = Math.max(0, Number(item.urutan || 1) - 1);
-        const arabic = ASMAUL_ARAB_HARAKAT[index] || item.arab;
-        const gradient = ASMAUL_GRADIENTS[index % ASMAUL_GRADIENTS.length];
-        return `
-          <div dir="rtl" class="bg-gradient-to-br ${gradient} rounded-2xl p-2 sm:p-3 border border-white/80 text-right shadow-sm aspect-square min-h-0 flex items-center justify-center">
-            <div class="flex items-center justify-between">
-              
-              
-            </div>
-            <p class="font-arab text-[24px] sm:text-[30px] leading-[1.8] font-bold text-slate-900 text-center" dir="rtl" lang="ar">${arabic}</p>
-            
+      const cards = [{ isAllah: true, urutan: 0 }, ...list];
+      return cards.map((item, cardIndex) => {
+        const index = item.isAllah ? -1 : Math.max(0, Number(item.urutan || 1) - 1);
+        const arabic = item.isAllah ? "اللّٰهُ" : (ASMAUL_ARAB_HARAKAT[index] || item.arab);
+        const gradient = ASMAUL_GRADIENTS[cardIndex % ASMAUL_GRADIENTS.length];
+        return \`
+          <div dir="rtl" class="bg-gradient-to-br \${gradient} rounded-2xl p-2 sm:p-3 border border-white/80 text-right shadow-sm aspect-square min-h-0 flex items-center justify-center">
+            <p class="font-arab text-[24px] sm:text-[30px] leading-[1.8] font-bold text-slate-900 text-center" dir="rtl" lang="ar">\${arabic}</p>
           </div>
-        `;
+        \`;
       }).join('');
     }
 
