@@ -1736,13 +1736,23 @@
       const d = new Date(value + (String(value).length === 10 ? 'T00:00:00' : ''));
       return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
     }
+    function reportPdfHeader(title, subtitle, summary) {
+      const logo = new URL('logo-yayasan-sodikuna.png', window.location.href).href;
+      return '<header class="report-head"><img class="report-logo" src="'+logo+'" alt="Logo Yayasan Sodikuna" onerror="this.style.display=\'none\'"><div class="report-brand">MAJELIS TA’LIM SODIKUNA</div><div class="report-subtitle">'+reportEscape(title)+(subtitle?' · '+reportEscape(subtitle):'')+'</div></header>'+(summary?'<section class="report-summary">'+summary+'</section>':'');
+    }
+    function reportSummaryItem(value,label) {
+      return '<div class="summary-item"><strong>'+reportEscape(value)+'</strong><span>'+reportEscape(label)+'</span></div>';
+    }
+    function reportSectorHeading(sector,count) {
+      return '<div class="sector-heading"><strong>SEKTOR: '+reportEscape(sector)+'</strong><span>'+count+' jamaah</span></div>';
+    }
     function openReportPrint(title, content, landscape=false) {
       const w = window.open('', '_blank');
       if (!w) { showToast('Izinkan pop-up untuk membuat PDF','danger'); return; }
       w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+reportEscape(title)+'</title><style>'+
-        '@page{size:A4 '+(landscape?'landscape':'portrait')+';margin:14mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#183653;font-size:11px}h1{font-size:18px;text-align:center;margin:0 0 4px;color:#0759a5}h2{font-size:13px;margin:18px 0 7px;color:#0759a5}.sub{text-align:center;color:#64748b;margin-bottom:18px}.meta{margin:10px 0 14px;color:#475569}table{width:100%;border-collapse:collapse;margin:6px 0 14px;page-break-inside:auto}thead{display:table-header-group}tr{page-break-inside:avoid}th,td{border:1px solid #cbd5e1;padding:6px;text-align:left;vertical-align:top}th{background:#eaf4ff;color:#164b7c}.total{font-weight:bold;background:#f1f7fd}.right{text-align:right}'+
-        '</style></head><body><h1>MAJELIS TA’LIM SODIKUNA</h1><div class="sub">Caringin • Kabupaten Sukabumi</div><h2 style="text-align:center">'+reportEscape(title)+'</h2>'+content+
-        '<script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>');
+        '@page{size:A4 '+(landscape?'landscape':'portrait')+';margin:12mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#183653;font-size:9px;margin:0}.report-head{text-align:center;border-bottom:2px solid #1976ad;padding:0 0 9px;margin-bottom:10px}.report-logo{width:34px;height:34px;object-fit:contain;display:block;margin:0 auto 3px}.report-brand{font-size:17px;font-weight:800;color:#07558e;letter-spacing:.4px}.report-subtitle{font-size:10px;color:#64748b;margin-top:3px}.report-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:9px 0 12px}.summary-item{border:1px solid #c6dbe9;border-radius:5px;background:#edf6fc;text-align:center;padding:7px 4px}.summary-item strong{display:block;font-size:14px;color:#07558e}.summary-item span{display:block;font-size:7px;color:#60798b;text-transform:uppercase;margin-top:2px}.sector-heading{display:flex;justify-content:space-between;align-items:center;background:#e8f4fb;border:1px solid #c5ddeb;color:#07558e;padding:5px 7px;margin:10px 0 0;border-radius:4px 4px 0 0;font-size:9px;page-break-after:avoid}.sector-heading span{font-size:8px;color:#55758a}table{width:100%;border-collapse:collapse;margin:0 0 9px;page-break-inside:auto}thead{display:table-header-group}tr{page-break-inside:avoid}th,td{border:1px solid #b9cbd8;padding:4px 5px;text-align:left;vertical-align:middle}th{background:#12649a;color:#fff;font-weight:700;font-size:8px}tbody tr:nth-child(even){background:#f0f6fa}td.center,th.center{text-align:center}td.right,th.right{text-align:right}.total{font-weight:bold;background:#e5f1f8!important;color:#07558e}.report-note{font-size:8px;color:#64748b;margin:8px 0}.money-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0 12px}.money-summary .summary-item strong{font-size:12px}.status-hadir{font-weight:bold;color:#087c65}.status-izin{font-weight:bold;color:#b7791f}.status-alpa{font-weight:bold;color:#b42318}'+
+        '</style></head><body>'+content+
+        '<script>window.onload=function(){setTimeout(function(){window.print()},450)}<\/script></body></html>');
       w.document.close();
     }
     function reportCard(icon,title,description,action,extra='') {
@@ -1778,18 +1788,34 @@
 
     function downloadAnnualAttendancePDF() {
       const year=Number(document.getElementById('reportYear')?.value||selectedReportYear);
+      const months=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
       const yearAgendas=state.agenda.filter(a=>String(a.event_date||'').startsWith(String(year)));
       const rows=attendanceRows.filter(r=>yearAgendas.some(a=>String(a.id)===String(r.agenda_id)));
-      const st=r=>String(r.status||'').toLowerCase();
-      let body='<div class="meta">Tahun: <b>'+year+'</b> • Total jamaah: <b>'+state.jamaah.length+'</b> • Total agenda: <b>'+yearAgendas.length+'</b></div>';
-      for(const sector of SECTOR_ORDER){
-        const members=state.jamaah.filter(j=>j.sector===sector); if(!members.length) continue;
-        let totals={hadir:0,izin:0,alpa:0};
-        body+='<h2>'+reportEscape(sector)+'</h2><table><thead><tr><th>No.</th><th>Nama Jamaah</th><th>Hadir</th><th>Izin</th><th>Alpa</th><th>Total Hadir</th></tr></thead><tbody>';
-        members.forEach((j,i)=>{const own=rows.filter(r=>String(r.jamaah_id)===String(j.id));const c={hadir:own.filter(r=>st(r)==='hadir').length,izin:own.filter(r=>st(r)==='izin').length,alpa:own.filter(r=>st(r)==='alpa').length};totals.hadir+=c.hadir;totals.izin+=c.izin;totals.alpa+=c.alpa;body+='<tr><td>'+(i+1)+'</td><td>'+reportEscape(j.nama)+'</td><td>'+c.hadir+'</td><td>'+c.izin+'</td><td>'+c.alpa+'</td><td><b>'+c.hadir+'</b></td></tr>';});
-        body+='<tr class="total"><td colspan="2">TOTAL HADIR</td><td>'+totals.hadir+'</td><td>'+totals.izin+'</td><td>'+totals.alpa+'</td><td>'+totals.hadir+'</td></tr></tbody></table>';
+      const status=r=>String(r.status||'').toLowerCase();
+      const sectors=SECTOR_ORDER.map(sector=>({sector,members:state.jamaah.filter(j=>j.sector===sector)})).filter(g=>g.members.length);
+      let totalRows=0;
+      let body=reportPdfHeader('Rekap Absensi Satu Tahun','Tahun '+year,
+        reportSummaryItem(sectors.length,'Sektor aktif')+reportSummaryItem(state.jamaah.length,'Jumlah jamaah')+reportSummaryItem(year,'Tahun rekap'));
+      for(const group of sectors){
+        body+=reportSectorHeading(group.sector,group.members.length)+'<table><thead><tr><th class="center" style="width:4%">NO</th><th style="width:22%">NAMA JAMAAH</th>'+months.map(m=>'<th class="center">'+m.toUpperCase()+'</th>').join('')+'<th class="center">TOTAL HADIR</th></tr></thead><tbody>';
+        group.members.forEach((j,i)=>{
+          const own=rows.filter(r=>String(r.jamaah_id)===String(j.id));
+          const monthCells=months.map((m,idx)=>{
+            const monthRows=own.filter(r=>{
+              const ag=yearAgendas.find(a=>String(a.id)===String(r.agenda_id));
+              return ag&&Number(String(ag.event_date).slice(5,7))===idx+1;
+            });
+            const present=monthRows.filter(r=>status(r)==='hadir').length;
+            const other=monthRows.find(r=>status(r)!=='hadir');
+            return present?'<td class="center status-hadir">HADIR'+(present>1?' ('+present+')':'')+'</td>':other?'<td class="center">'+(status(other)==='izin'?'IZIN':status(other)==='alpa'?'ALPA':'—')+'</td>':'<td class="center">—</td>';
+          }).join('');
+          const total=own.filter(r=>status(r)==='hadir').length;totalRows+=total;
+          body+='<tr><td class="center">'+String(i+1).padStart(2,'0')+'</td><td>'+reportEscape(j.nama)+'</td>'+monthCells+'<td class="center"><b>'+total+'</b></td></tr>';
+        });
+        body+='</tbody></table>';
       }
-      openReportPrint('REKAP ABSENSI TAHUN '+year,body,true);
+      body+='<p class="report-note">Keterangan: HADIR = tercatat hadir; IZIN = izin; ALPA = tidak hadir. Total hadir dihitung dari seluruh agenda pada tahun '+year+'.</p>';
+      openReportPrint('Rekap Absensi Satu Tahun '+year,body,true);
     }
 
     function downloadAgendaAttendancePDF() {
@@ -1797,35 +1823,49 @@
       const agenda=state.agenda.find(a=>String(a.id)===String(id));
       if(!agenda) return showToast('Agenda belum tersedia untuk dicetak','danger');
       const rows=attendanceRows.filter(r=>String(r.agenda_id)===String(agenda.id));
-      let body='<div class="meta">Tanggal: <b>'+reportEscape(reportDate(agenda.event_date))+'</b><br>Agenda: <b>'+reportEscape(agenda.judul)+'</b></div>';
-      for(const sector of SECTOR_ORDER){
-        const members=state.jamaah.filter(j=>j.sector===sector); if(!members.length) continue;
-        body+='<h2>'+reportEscape(sector)+'</h2><table><thead><tr><th>No.</th><th>Nama Jamaah</th><th>Status Kehadiran</th></tr></thead><tbody>';
-        members.forEach((j,i)=>{const r=rows.find(x=>String(x.jamaah_id)===String(j.id));const st=String(r?.status||'belum').toLowerCase();body+='<tr><td>'+(i+1)+'</td><td>'+reportEscape(j.nama)+'</td><td>'+({hadir:'Hadir',izin:'Izin',alpa:'Alpa',belum:'Belum tercatat'}[st]||'Belum tercatat')+'</td></tr>';});
+      const sectors=SECTOR_ORDER.map(sector=>({sector,members:state.jamaah.filter(j=>j.sector===sector)})).filter(g=>g.members.length);
+      let hadir=0,izin=0,alpa=0;
+      let body=reportPdfHeader('Rekap Absensi Pertanggal Pengajian',reportDate(agenda.event_date)+' · '+(agenda.judul||'Pengajian'),
+        reportSummaryItem(sectors.length,'Sektor aktif')+reportSummaryItem(state.jamaah.length,'Jumlah jamaah')+reportSummaryItem(reportDate(agenda.event_date),'Tanggal pengajian'));
+      for(const group of sectors){
+        body+=reportSectorHeading(group.sector,group.members.length)+'<table><thead><tr><th class="center" style="width:16%">NO. ANGGOTA</th><th>NAMA JAMAAH</th><th class="center" style="width:30%">STATUS KEHADIRAN</th></tr></thead><tbody>';
+        group.members.forEach((j,i)=>{
+          const r=rows.find(x=>String(x.jamaah_id)===String(j.id));
+          const st=String(r?.status||'belum').toLowerCase();
+          const label=({hadir:'Hadir',izin:'Izin',alpa:'Alpa',belum:'Belum dicatat','tidak hadir':'Alpa'})[st]||'Belum dicatat';
+          if(st==='hadir')hadir++;else if(st==='izin')izin++;else if(st==='alpa'||st==='tidak hadir')alpa++;
+          body+='<tr><td class="center">'+reportEscape(j.member_no||String(i+1).padStart(2,'0'))+'</td><td>'+reportEscape(j.nama)+'</td><td class="center">'+(st==='hadir'?'<span class="status-hadir">'+label+'</span>':st==='izin'?'<span class="status-izin">'+label+'</span>':label)+'</td></tr>';
+        });
         body+='</tbody></table>';
       }
-      openReportPrint('REKAP ABSENSI PERTANGGAL PENGAJIAN',body);
+      body+='<p class="report-note">Ringkasan status: Hadir '+hadir+' · Izin '+izin+' · Alpa '+alpa+' · Belum dicatat '+Math.max(0,state.jamaah.length-hadir-izin-alpa)+'.</p>';
+      openReportPrint('Rekap Absensi Pertanggal Pengajian',body);
     }
 
     function downloadJamaahPDF() {
-      let body='<div class="meta">Jumlah jamaah: <b>'+state.jamaah.length+'</b></div>';
-      for(const sector of SECTOR_ORDER){
-        const members=state.jamaah.filter(j=>j.sector===sector); if(!members.length) continue;
-        body+='<h2>'+reportEscape(sector)+'</h2><table><thead><tr><th>No.</th><th>No. Anggota</th><th>Nama Jamaah</th><th>Status</th></tr></thead><tbody>';
-        members.forEach((j,i)=>body+='<tr><td>'+(i+1)+'</td><td>'+reportEscape(j.member_no||'—')+'</td><td>'+reportEscape(j.nama)+'</td><td>'+reportEscape(j.status||'—')+'</td></tr>');
+      const sectors=SECTOR_ORDER.map(sector=>({sector,members:state.jamaah.filter(j=>j.sector===sector)})).filter(g=>g.members.length);
+      const aktif=state.jamaah.filter(j=>String(j.status||'').toLowerCase()==='aktif').length;
+      let body=reportPdfHeader('Data Jamaah Per Sektor',state.jamaah.length+' jamaah terdaftar',
+        reportSummaryItem(sectors.length,'Sektor aktif')+reportSummaryItem(state.jamaah.length,'Total jamaah'));
+      for(const group of sectors){
+        body+=reportSectorHeading(group.sector,group.members.length)+'<table><thead><tr><th class="center" style="width:18%">NO. ANGGOTA</th><th>NAMA JAMAAH</th><th class="center" style="width:22%">STATUS</th></tr></thead><tbody>';
+        group.members.forEach((j,i)=>body+='<tr><td class="center">'+reportEscape(j.member_no||String(i+1).padStart(2,'0'))+'</td><td>'+reportEscape(j.nama)+'</td><td class="center">'+reportEscape(j.status||'—')+'</td></tr>');
         body+='</tbody></table>';
       }
-      openReportPrint('DATA JAMAAH MAJELIS TA’LIM SODIKUNA',body);
+      openReportPrint('Data Jamaah Per Sektor',body);
     }
 
     function downloadFinancePDF() {
       const list=[...state.laporan].sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
       const masuk=list.filter(l=>l.jenis==='Masuk').reduce((n,l)=>n+Number(l.nominal||0),0);
       const keluar=list.filter(l=>l.jenis==='Keluar').reduce((n,l)=>n+Number(l.nominal||0),0);
-      let body='<div class="meta">Total transaksi: <b>'+list.length+'</b> • Saldo akhir: <b>Rp '+(masuk-keluar).toLocaleString('id-ID')+'</b></div><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Jenis</th><th>Nominal</th></tr></thead><tbody>';
-      list.forEach(l=>body+='<tr><td>'+reportEscape(reportDate(l.tanggal))+'</td><td>'+reportEscape(l.keterangan)+'</td><td>'+reportEscape(l.jenis)+'</td><td>Rp '+Number(l.nominal||0).toLocaleString('id-ID')+'</td></tr>');
-      body+='<tr class="total"><td colspan="3">TOTAL PEMASUKAN</td><td>Rp '+masuk.toLocaleString('id-ID')+'</td></tr><tr class="total"><td colspan="3">TOTAL PENGELUARAN</td><td>Rp '+keluar.toLocaleString('id-ID')+'</td></tr><tr class="total"><td colspan="3">SALDO AKHIR</td><td>Rp '+(masuk-keluar).toLocaleString('id-ID')+'</td></tr></tbody></table>';
-      openReportPrint('LAPORAN KEUANGAN MAJELIS',body);
+      const fmt=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
+      let body=reportPdfHeader('Laporan Keuangan','Rincian pemasukan dan pengeluaran',
+        reportSummaryItem(fmt(masuk),'Total pemasukan')+reportSummaryItem(fmt(keluar),'Total pengeluaran')+reportSummaryItem(fmt(masuk-keluar),'Saldo akhir'));
+      body+='<div class="report-note">Jumlah transaksi: <b>'+list.length+'</b></div><table><thead><tr><th class="center">NO</th><th>TANGGAL</th><th>KETERANGAN</th><th>JENIS</th><th class="right">NOMINAL</th></tr></thead><tbody>';
+      list.forEach((l,i)=>body+='<tr><td class="center">'+(i+1)+'</td><td>'+reportEscape(reportDate(l.tanggal))+'</td><td>'+reportEscape(l.keterangan)+'</td><td>'+reportEscape(l.jenis)+'</td><td class="right">'+fmt(l.nominal)+'</td></tr>');
+      body+='<tr class="total"><td colspan="4">TOTAL PEMASUKAN</td><td class="right">'+fmt(masuk)+'</td></tr><tr class="total"><td colspan="4">TOTAL PENGELUARAN</td><td class="right">'+fmt(keluar)+'</td></tr><tr class="total"><td colspan="4">SALDO AKHIR</td><td class="right">'+fmt(masuk-keluar)+'</td></tr></tbody></table>';
+      openReportPrint('Laporan Keuangan Majelis',body);
     }
 
     function renderLaporanKas(container) {
