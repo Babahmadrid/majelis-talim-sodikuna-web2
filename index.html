@@ -616,6 +616,7 @@
           case 'asmaul': renderAsmaulHusna(container); break;
           case 'dzikir': renderDzikirDoa(container); break;
           case 'jamaah': renderDataJamaah(container); break;
+          case 'jamaahsektor': renderDataJamaahSektor(container); break;
           case 'absensi': renderAbsensi(container); break;
           case 'absensiqr': renderAttendanceQR(container); break;
           case 'absensisektor': renderAbsensiSektor(container); break;
@@ -1339,28 +1340,33 @@
     // 10. MENU: DATA JAMAAH
     // =========================================================================
     let jamaahFilter = '';
+    let selectedDataJamaahSector = '';
     function renderDataJamaah(container) {
-      const term = jamaahFilter.toLowerCase();
-      const filtered = state.jamaah.filter(j => [j.nama,j.alamat,j.hp,j.member_no,j.sector].some(v => String(v||'').toLowerCase().includes(term)));
-      const groups = SECTOR_ORDER.map(sector=>({sector,items:filtered.filter(j=>j.sector===sector)})).filter(g=>g.items.length);
-      const unknown = filtered.filter(j=>!SECTOR_ORDER.includes(j.sector));
-      if (unknown.length) groups.push({sector:'Sektor lainnya',items:unknown});
-      container.innerHTML = `
+      const term=jamaahFilter.toLowerCase();
+      const filtered=state.jamaah.filter(j=>[j.nama,j.alamat,j.hp,j.member_no,j.sector].some(v=>String(v||'').toLowerCase().includes(term)));
+      const groups=SECTOR_ORDER.map(sector=>({sector,items:filtered.filter(j=>(j.sector||'Tanpa sektor')===sector)})).filter(g=>g.items.length);
+      const unknown=filtered.filter(j=>!SECTOR_ORDER.includes(j.sector||'Tanpa sektor'));
+      if(unknown.length)groups.push({sector:'Sektor lainnya',items:unknown});
+      container.innerHTML=`
         ${subPageHeader('Data Jamaah',`Total ${state.jamaah.length} jamaah • ${groups.length} sektor`)}
         <div class="bg-white rounded-2xl p-4 border border-blue-100 space-y-3">
-          <div class="flex items-center gap-2 text-sm font-extrabold text-[#0f2952]"><i class="fa-solid fa-file-pdf text-blue-700"></i> Unduh Kartu Gambar Jamaah</div>
-          <select id="cardSectorSelect" class="w-full px-3.5 py-3 bg-slate-50 border border-blue-100 rounded-xl text-sm">
-            <option value="__ALL__">Semua sektor — semua jamaah</option>
-            ${SECTOR_ORDER.map(x=>`<option value="${x}">${x}</option>`).join('')}
-            <option value="__OTHER__">Sektor lainnya</option>
-          </select>
+          <div class="flex items-center gap-2 text-sm font-extrabold text-[#0f2952]"><i class="fa-solid fa-image text-blue-700"></i> Unduh Kartu Gambar Jamaah</div>
+          <select id="cardSectorSelect" class="w-full px-3.5 py-3 bg-slate-50 border border-blue-100 rounded-xl text-sm"><option value="__ALL__">Semua sektor — semua jamaah</option>${SECTOR_ORDER.map(x=>`<option value="${x}">${x}</option>`).join('')}<option value="__OTHER__">Sektor lainnya</option></select>
           <button onclick="downloadJamaahCards()" class="w-full bg-blue-700 text-white font-bold text-sm rounded-xl py-3"><i class="fa-solid fa-download mr-2"></i>Unduh Kartu (PNG)</button>
-          <p class="text-[11px] text-slate-500">Pilih semua sektor atau satu sektor untuk mengunduh kartu jamaah dalam satu file PDF.</p>
+          <p class="text-[11px] text-slate-500">Pilih semua sektor atau satu sektor untuk mengunduh kartu.</p>
         </div>
-        ${state.isAdmin ? `<div class="bg-white rounded-3xl p-4 border border-blue-100"><h3 class="font-extrabold text-xs text-[#0f2952] mb-2.5">Tambah Jamaah Baru</h3><form onsubmit="addJamaah(event)" class="space-y-2.5"><input id="jNama" required placeholder="Nama lengkap" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><div class="grid grid-cols-2 gap-2"><input id="jAlamat" placeholder="Alamat" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><input id="jHp" placeholder="No. WhatsApp" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"></div><select id="jSector" required class="w-full px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">${SECTOR_ORDER.map(x=>`<option value="${x}">${x}</option>`).join('')}</select><select id="jStatus" class="w-full px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select><button class="w-full bg-blue-700 text-white font-bold text-xs rounded-xl py-2.5">Simpan ke Supabase</button></form></div>`:''}
+        ${state.isAdmin?`<div class="bg-white rounded-3xl p-4 border border-blue-100"><h3 class="font-extrabold text-xs text-[#0f2952] mb-2.5">Tambah Jamaah Baru</h3><form onsubmit="addJamaah(event)" class="space-y-2.5"><input id="jNama" required placeholder="Nama lengkap" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><div class="grid grid-cols-2 gap-2"><input id="jAlamat" placeholder="Alamat" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><input id="jHp" placeholder="No. WhatsApp" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"></div><select id="jSector" required class="w-full px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs">${SECTOR_ORDER.map(x=>`<option value="${x}">${x}</option>`).join('')}</select><select id="jStatus" class="w-full px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select><button class="w-full bg-blue-700 text-white font-bold text-xs rounded-xl py-2.5">Simpan ke Supabase</button></form></div>`:''}
         <div class="flex items-center justify-between text-xs text-slate-500 px-1"><span>Data dikelompokkan sesuai sektor database</span><span>${filtered.length} data</span></div>
-        ${groups.map(g=>`<details class="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden"><summary class="list-none cursor-pointer flex items-center gap-3 p-4 bg-gradient-to-r from-blue-50 to-white"><span class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-folder"></i></span><span class="flex-1 min-w-0 font-extrabold text-sm text-[#005BB5]">${g.sector}</span><span class="text-[11px] font-bold bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full">${g.items.length} jamaah</span><i class="fa-solid fa-chevron-down text-blue-600"></i></summary><div class="p-3 space-y-2 border-t border-blue-100">${g.items.map(j=>`<div class="bg-white rounded-2xl p-3.5 border border-blue-100 flex items-center justify-between gap-2"><div class="min-w-0"><div class="flex items-center gap-2"><span class="text-[10px] font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">${j.member_no||'—'}</span><h4 class="font-bold text-sm text-[#0f2952] truncate">${j.nama}</h4></div><p class="text-[11px] text-slate-500 mt-1">${j.alamat||'Alamat belum diisi'}</p><p class="text-[11px] text-slate-400">${j.hp||''}</p></div><div class="flex flex-col items-end gap-1"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status==='AKTIF'?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}">${j.status}</span>${state.isAdmin?`<button onclick="editJamaah('${j.id}')" class="text-[10px] text-amber-700 font-bold">Edit</button>`:''}<button onclick="printJamaahCard('${j.id}')" class="text-[10px] text-blue-700 font-bold"><i class="fa-solid fa-download mr-1"></i>Unduh Kartu</button>${state.isAdmin?`<button onclick="removeJamaah('${j.id}')" class="text-[10px] text-rose-600 font-semibold">Hapus</button>`:''}</div></div>`).join('')}</div></details>`).join('')}
+        <div class="space-y-3">${groups.map(g=>`<button onclick="openDataJamaahSector('${g.sector.replace(/'/g,"\\'")}')" class="w-full text-left bg-white rounded-2xl border border-blue-100 shadow-sm p-4 flex items-center gap-3"><span class="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-folder text-xl"></i></span><span class="flex-1 min-w-0 font-extrabold text-sm text-[#005BB5]">${g.sector}</span><span class="text-[11px] font-bold bg-blue-100 text-blue-700 px-3 py-2 rounded-full">${g.items.length} jamaah</span><i class="fa-solid fa-chevron-right text-blue-600"></i></button>`).join('')}</div>
         ${!groups.length?'<div class="bg-white rounded-2xl p-5 text-center text-xs text-slate-500">Tidak ada data yang cocok.</div>':''}`;
+    }
+    function openDataJamaahSector(sector){selectedDataJamaahSector=sector;navigateTo('jamaahsektor');}
+    function renderDataJamaahSektor(container){
+      const items=state.jamaah.filter(j=>(j.sector||'Tanpa sektor')===selectedDataJamaahSector);
+      container.innerHTML=`
+        <div class="bg-white rounded-2xl p-4 border border-blue-100 flex items-center gap-3 mb-4"><button onclick="navigateTo('jamaah')" class="w-11 h-11 rounded-xl bg-blue-50 text-blue-700"><i class="fa-solid fa-arrow-left"></i></button><div class="min-w-0"><h2 class="font-extrabold text-blue-800">${selectedDataJamaahSector}</h2><p class="text-xs text-slate-400">${items.length} jamaah · Data Jamaah</p></div></div>
+        <div class="space-y-3">${items.map(j=>`<div class="bg-white rounded-2xl p-3.5 border border-blue-100 flex items-center justify-between gap-2"><div class="min-w-0"><div class="flex items-center gap-2"><span class="text-[10px] font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">${j.member_no||'—'}</span><h4 class="font-bold text-sm text-[#0f2952] truncate">${j.nama}</h4></div><p class="text-[11px] text-slate-500 mt-1">${j.alamat||'Alamat belum diisi'}</p><p class="text-[11px] text-slate-400">${j.hp||''}</p></div><div class="flex flex-col items-end gap-1"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status==='AKTIF'?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500'}">${j.status}</span>${state.isAdmin?`<button onclick="editJamaah('${j.id}')" class="text-[10px] text-amber-700 font-bold">Edit</button>`:''}<button onclick="printJamaahCard('${j.id}')" class="text-[10px] text-blue-700 font-bold"><i class="fa-solid fa-download mr-1"></i>Unduh Kartu</button>${state.isAdmin?`<button onclick="removeJamaah('${j.id}')" class="text-[10px] text-rose-600 font-semibold">Hapus</button>`:''}</div></div>`).join('')}</div>
+        ${!items.length?'<div class="bg-white rounded-2xl p-5 text-center text-xs text-slate-500">Belum ada jamaah pada sektor ini.</div>':''}`;
     }
 
     async function downloadJamaahCards() {
