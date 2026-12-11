@@ -786,28 +786,79 @@
       fetchSukabumiPrayerSummary();
     }
 
-    // Jadwal tetap untuk Caringin Wetan, Kabupaten Sukabumi; tidak memerlukan GPS.
-    const PRAYER_REGION_ID = '1221';
+    // Jadwal mengikuti lokasi HP; fallback ke Kabupaten Sukabumi jika GPS/geocoding gagal.
+    const PRAYER_REGION_ID = '1216';
     const PRAYER_REGION_NAME = 'Caringin Wetan • Kabupaten Sukabumi';
-    let prayerLocation = { locationName: PRAYER_REGION_NAME };
-    let prayerLocationReady = true;
+    const PRAYER_DEFAULT_CITY = {id:'1216',lokasi:'KAB. SUKABUMI'};
+    let prayerLocation = null;
+    let prayerLocationReady = false;
+    let prayerCityCache = null;
 
-    async function loadPrayerTimesForLocation() {
-      const now=new Date();
-      const year=now.getFullYear(), month=String(now.getMonth()+1).padStart(2,'0'), day=String(now.getDate()).padStart(2,'0');
-      const dateKey=year+'-'+month+'-'+day;
-      const url='https://api.myquran.com/v2/sholat/jadwal/'+PRAYER_REGION_ID+'/'+year+'/'+month+'/'+day;
+    function getDevicePosition() {
+      return new Promise((resolve,reject)=>{
+        if(!navigator.geolocation) return reject(new Error('Browser tidak mendukung GPS.'));
+        navigator.geolocation.getCurrentPosition(
+          pos=>resolve({latitude:pos.coords.latitude,longitude:pos.coords.longitude}),
+          err=>reject(new Error(err.code===1?'Izin lokasi belum diberikan. Menggunakan lokasi Caringin Wetan.':'Lokasi HP tidak terbaca. Menggunakan lokasi Caringin Wetan.')),
+          {enableHighAccuracy:true,timeout:12000,maximumAge:300000}
+        );
+      });
+    }
+
+    async function findPrayerCityFromCoordinates(coords) {
+      const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(coords.latitude)+'&lon='+encodeURIComponent(coords.longitude)+'&zoom=10&accept-language=id';
       const response=await fetch(url,{headers:{'Accept':'application/json'}});
-      if(!response.ok) throw new Error('Sumber jadwal MyQuran merespons '+response.status);
+      if(!response.ok) throw new Error('Nama wilayah GPS tidak dapat dikenali.');
+      const result=await response.json();
+      const address=result.address||{};
+      const raw=address.county||address.state_district||address.city||address.town||address.municipality||'';
+      if(!raw) throw new Error('Kabupaten/kota dari lokasi HP tidak ditemukan.');
+      const keyword=raw.replace(/^Kabupaten\\s+/i,'').replace(/^Kota\\s+/i,'').trim();
+      if(!prayerCityCache){
+        const listResponse=await fetch('https://api.myquran.com/v2/sholat/kota/semua',{headers:{'Accept':'application/json'}});
+        if(!listResponse.ok) throw new Error('Daftar kota jadwal salat tidak tersedia.');
+        const listPayload=await listResponse.json();
+        prayerCityCache=listPayload.data||[];
+      }
+      const normalized=keyword.toUpperCase().replace(/[^A-Z0-9]/g,'');
+      let city=prayerCityCache.find(item=>String(item.lokasi||'').toUpperCase().replace(/^(KAB\\.|KOTA)\\s*/,'').replace(/[^A-Z0-9]/g,'')===normalized);
+      if(!city) city=prayerCityCache.find(item=>String(item.lokasi||'').toUpperCase().includes(normalized));
+      if(!city) throw new Error('Jadwal untuk '+keyword+' tidak ditemukan.');
+      return {id:String(city.id),lokasi:city.lokasi,displayName:city.lokasi.replace(/^KAB\\.\\s*/,'Kabupaten ').replace(/^KOTA\\s*/,'Kota ')};
+    }
+
+    async function resolvePrayerCity(forceGps=false) {
+      if(!forceGps&&prayerLocation&&prayerLocation.id) return prayerLocation;
+      try {
+        const coords=await getDevicePosition();
+        const city=await findPrayerCityFromCoordinates(coords);
+        prayerLocation={...city,source:'gps'};
+      } catch(error) {
+        console.warn('Lokasi otomatis tidak tersedia, memakai Caringin Wetan:',error);
+        prayerLocation={...PRAYER_DEFAULT_CITY,displayName:PRAYER_REGION_NAME,source:'default'};
+      }
+      prayerLocationReady=true;
+      return prayerLocation;
+    }
+
+    async function loadPrayerTimesForLocation(forceGps=false) {
+      const city=await resolvePrayerCity(forceGps);
+      const now=new Date();
+      const year=now.getFullYear(),month=String(now.getMonth()+1).padStart(2,'0'),day=String(now.getDate()).padStart(2,'0');
+      const dateKey=year+'-'+month+'-'+day;
+      const url='https://api.myquran.com/v2/sholat/jadwal/'+encodeURIComponent(city.id)+'/'+year+'/'+month+'/'+day;
+      const response=await fetch(url,{headers:{'Accept':'application/json'}});
+      if(!response.ok) throw new Error('Sumber jadwal salat merespons '+response.status);
       const payload=await response.json();
-      if(payload.status===false) throw new Error(payload.message||'Jadwal Kabupaten Sukabumi belum tersedia.');
+      if(payload.status===false) throw new Error(payload.message||'Jadwal salat wilayah ini belum tersedia.');
       const data=payload.data||payload;
       let schedule=data.jadwal||data.schedule||data;
       if(Array.isArray(schedule)) schedule=schedule.find(row=>String(row.tanggal||row.date||'').includes(dateKey))||schedule[0]||{};
-      const value=(...keys)=>{for(const key of keys){const v=schedule&&schedule[key];if(v&&/^\d{1,2}:\d{2}/.test(String(v)))return String(v).slice(0,5);}return '--:--';};
-      const imsak=value('imsak','imsyak'), subuh=value('subuh','fajr'), dhuha=value('dhuha'), dzuhur=value('dzuhur','dhuhr'), ashar=value('ashar','asr'), maghrib=value('maghrib'), isya=value('isya','isha');
-      if([imsak,subuh,dhuha,dzuhur,ashar,maghrib,isya].some(v=>v==='--:--')) throw new Error('Format jadwal dari MyQuran belum lengkap untuk Kabupaten Sukabumi.');
-      return {key:dateKey,data:{imsak,subuh,dhuha,dzuhur,ashar,maghrib,isya},locationName:PRAYER_REGION_NAME,sourceName:'Bimas Islam Kementerian Agama RI melalui MyQuran API'};
+      if(schedule&&schedule[dateKey]) schedule=schedule[dateKey];
+      const value=(...keys)=>{for(const key of keys){const v=schedule&&schedule[key];if(v&&/^\\d{1,2}:\\d{2}/.test(String(v)))return String(v).slice(0,5);}return '--:--';};
+      const imsak=value('imsak','imsyak'),subuh=value('subuh','fajr'),dhuha=value('dhuha'),dzuhur=value('dzuhur','dhuhr'),ashar=value('ashar','asr'),maghrib=value('maghrib'),isya=value('isya','isha');
+      if([subuh,dzuhur,ashar,maghrib,isya].some(v=>v==='--:--')) throw new Error('Data jadwal salat belum lengkap untuk '+city.displayName+'.');
+      return {key:dateKey,data:{imsak,subuh,dhuha,dzuhur,ashar,maghrib,isya},locationName:city.displayName,sourceName:'Bimas Islam Kementerian Agama RI melalui MyQuran API',cityId:city.id};
     }
     function paintPrayerSummary() {
       const mainEl=document.getElementById('heroNextPrayerMain');
@@ -845,22 +896,19 @@
     async function fetchSukabumiPrayerSummary(forceRefresh=false) {
       if(apiCache.jadwalRequestInFlight) return apiCache.jadwalRequestInFlight;
       const request=(async()=>{
-        const mainEl=document.getElementById('heroNextPrayerMain'), fiveEl=document.getElementById('heroFivePrayers');
+        const mainEl=document.getElementById('heroNextPrayerMain'),fiveEl=document.getElementById('heroFivePrayers');
         if(!mainEl||!fiveEl)return;
         try {
-          const now=new Date(), dateKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+          const now=new Date(),dateKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
           if(forceRefresh||!apiCache.jadwal||apiCache.jadwal.key!==dateKey){
-            mainEl.innerHTML='<div class="text-sm font-bold">Memuat jadwal sholat Kabupaten Sukabumi…</div>';
-            apiCache.jadwal=await loadPrayerTimesForLocation();
+            mainEl.innerHTML='<div class="text-sm font-bold">Mencari lokasi dan memuat jadwal sholat…</div>';
+            apiCache.jadwal=await loadPrayerTimesForLocation(forceRefresh);
           }
-          prayerLocation={locationName:PRAYER_REGION_NAME};
           paintPrayerSummary();
         } catch(err) {
           console.error('Jadwal sholat gagal dimuat:',err);
-          const title=document.getElementById('heroPrayerLocationTitle');
-          if(title)title.textContent='Jadwal Sholat • Kabupaten Sukabumi';
           if(!apiCache.jadwal){
-            mainEl.innerHTML='<div class="text-sm font-bold">Jadwal sholat belum dapat dimuat.</div><p class="text-[11px] text-sky-100 mt-1">'+String(err.message||'Periksa koneksi internet.').replace(/[<>&\"]/g,'')+'</p>';
+            mainEl.innerHTML='<div class="text-sm font-bold">Jadwal sholat belum dapat dimuat.</div><p class="text-[11px] text-sky-100 mt-1">'+String(err.message||'Periksa koneksi internet.').replace(/[<>&\\"]/g,'')+'</p>';
             fiveEl.innerHTML=['Subuh','Dzuhur','Ashar','Maghrib','Isya'].map(n=>'<div class="bg-white/15 rounded-xl py-2 px-1"><p class="text-[10px] text-sky-100">'+n+'</p><p class="text-xs font-bold">--:--</p></div>').join('');
           }
         }
@@ -871,9 +919,10 @@
 
     async function refreshPrayerLocation() {
       const btn=document.getElementById('refreshPrayerLocationBtn');
-      if(btn){btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin mr-1"></i> Memuat…';}
-      try{await fetchSukabumiPrayerSummary(true);}
-      finally{const b=document.getElementById('refreshPrayerLocationBtn');if(b){b.disabled=false;b.innerHTML='<i class="fa-solid fa-rotate mr-1"></i> Perbarui Jadwal';}}
+      if(btn){btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mencari Lokasi…';}
+      prayerLocation=null;prayerLocationReady=false;
+      try{apiCache.jadwal=null;await fetchSukabumiPrayerSummary(true);}
+      finally{const b=document.getElementById('refreshPrayerLocationBtn');if(b){b.disabled=false;b.innerHTML='<i class="fa-solid fa-location-crosshairs mr-1"></i> Perbarui Lokasi';}}
     }
     window.refreshPrayerLocation=refreshPrayerLocation;
     function renderArtikel(container) {
@@ -890,77 +939,19 @@
     // 5. MENU: JADWAL SHOLAT (API MYQURAN KAB. SUKABUMI ID 1221)
     // =========================================================================
     async function renderJadwalSholat(container) {
-      container.innerHTML = `
-        ${subPageHeader("Jadwal Sholat Hari Ini", "Caringin Wetan • Kab. Sukabumi (jadwal resmi kabupaten)")}
-        <div class="bg-white rounded-3xl p-8 text-center border border-blue-100">
-          <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700 mb-2"></i>
-          <p class="text-xs text-slate-500">Mengambil jadwal sholat Caringin Wetan, Kab. Sukabumi...</p>
-        </div>
-        <p class="text-center text-[10px] text-slate-400 mt-2">Sumber jadwal: Kemenag RI melalui Sajadah</p>
-      `;
-
-      let j=null;
-      let lokasi='Lokasi perangkat';
+      const dateLabel=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+      container.innerHTML=subPageHeader('Jadwal Sholat','Menyesuaikan lokasi perangkat')+'<div class="bg-white rounded-3xl p-8 text-center border border-blue-100"><i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700 mb-2"></i><p class="text-xs text-slate-500">Mencari lokasi dan memuat jadwal sholat…</p></div>';
       try {
-        const now=new Date();
-        const dateKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-        if(!apiCache.jadwal||apiCache.jadwal.key!==dateKey) apiCache.jadwal=await loadPrayerTimesForLocation();
-        j=apiCache.jadwal.data;
-        lokasi=PRAYER_REGION_NAME;
+        const now=new Date(),dateKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+        if(!apiCache.jadwal||apiCache.jadwal.key!==dateKey) apiCache.jadwal=await loadPrayerTimesForLocation(false);
+        const j=apiCache.jadwal.data,loc=apiCache.jadwal.locationName;
+        const times=[{nama:'Imsak',jam:j.imsak,icon:'fa-cloud-moon',bg:'bg-indigo-50 text-indigo-600'},{nama:'Subuh',jam:j.subuh,icon:'fa-sun',bg:'bg-sky-50 text-sky-600'},{nama:'Dhuha',jam:j.dhuha,icon:'fa-sun',bg:'bg-amber-50 text-amber-600'},{nama:'Dzuhur',jam:j.dzuhur,icon:'fa-sun',bg:'bg-blue-50 text-blue-700'},{nama:'Ashar',jam:j.ashar,icon:'fa-cloud-sun',bg:'bg-orange-50 text-orange-600'},{nama:'Maghrib',jam:j.maghrib,icon:'fa-moon',bg:'bg-rose-50 text-rose-600'},{nama:'Isya',jam:j.isya,icon:'fa-star-and-crescent',bg:'bg-purple-50 text-purple-600'}];
+        container.innerHTML=subPageHeader('Jadwal Sholat',loc)+'<div class="bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] rounded-3xl p-5 text-white shadow-md"><h3 class="text-lg font-extrabold">Waktu Sholat & Imsakiyah</h3><p class="text-xs text-sky-100 mt-1">'+dateLabel+'</p><p class="text-[10px] text-sky-100 mt-1">Sumber: Kemenag RI melalui MyQuran API</p></div><div class="bg-white rounded-3xl border border-blue-100 divide-y divide-slate-100 overflow-hidden shadow-sm">'+times.map(t=>'<div class="px-5 py-3.5 flex items-center justify-between"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-2xl '+t.bg+' flex items-center justify-center"><i class="fa-solid '+t.icon+'"></i></div><div><p class="font-bold text-sm text-[#005BB5]">'+t.nama+'</p><p class="text-[11px] text-slate-400">Waktu setempat</p></div></div><span class="text-base font-extrabold text-[#0077E6] bg-[#0077E6]/10 px-3.5 py-1.5 rounded-xl">'+(t.jam||'--:--')+'</span></div>').join('')+'</div><button onclick="refreshPrayerLocation()" class="mt-3 w-full rounded-xl bg-blue-700 text-white text-xs font-bold px-4 py-3"><i class="fa-solid fa-location-crosshairs mr-1"></i> Perbarui Lokasi</button>';
       } catch(e) {
         console.error('Jadwal detail gagal dimuat:',e);
-        container.innerHTML=`${subPageHeader("Jadwal Sholat", "Caringin Wetan • Kabupaten Sukabumi")}
-          <div class="bg-white rounded-3xl p-6 text-center border border-blue-100">
-            <p class="text-sm font-bold text-slate-700">Jadwal sholat belum dapat dimuat.</p>
-            <p class="text-xs text-slate-500 mt-2">${e.message}</p>
-            <button onclick="refreshPrayerLocation()" class="mt-4 bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Coba Lagi</button>
-          </div>`;
-        return;
+        container.innerHTML=subPageHeader('Jadwal Sholat','Lokasi perangkat / Caringin Wetan')+'<div class="bg-white rounded-3xl p-6 text-center border border-blue-100"><p class="text-sm font-bold text-slate-700">Jadwal sholat belum dapat dimuat.</p><p class="text-xs text-slate-500 mt-2">'+String(e.message||'Periksa koneksi internet.').replace(/[<>&\\"]/g,'')+'</p><button onclick="refreshPrayerLocation()" class="mt-4 bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl">Coba Lagi</button></div>';
       }
-      const tanggal=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-      j={...j,imsak:j.imsak||'--:--',dhuha:j.dhuha||'--:--',tanggal};
-      const times = [
-        { nama: "Imsak", jam: j.imsak, icon: "fa-cloud-moon", bg: "bg-indigo-50 text-indigo-600" },
-        { nama: "Subuh", jam: j.subuh, icon: "fa-sun", bg: "bg-sky-50 text-sky-600" },
-        { nama: "Dhuha", jam: j.dhuha || "06:05", icon: "fa-sun", bg: "bg-amber-50 text-amber-600" },
-        { nama: "Dzuhur", jam: j.dzuhur, icon: "fa-sun", bg: "bg-blue-50 text-blue-700" },
-        { nama: "Ashar", jam: j.ashar, icon: "fa-cloud-sun", bg: "bg-orange-50 text-orange-600" },
-        { nama: "Maghrib", jam: j.maghrib, icon: "fa-moon", bg: "bg-rose-50 text-rose-600" },
-        { nama: "Isya", jam: j.isya, icon: "fa-star-and-crescent", bg: "bg-purple-50 text-purple-600" }
-      ];
-
-      container.innerHTML = `
-        ${subPageHeader("Jadwal Sholat", `${lokasi}`)}
-
-        <div class="bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] rounded-3xl p-5 text-white shadow-md">
-          <span class="inline-block bg-white/20 text-[10px] font-bold px-2.5 py-1 rounded-full mb-2">
-            <i class="fa-solid fa-location-dot mr-1 text-amber-300"></i> ${lokasi}
-          </span>
-          <h3 class="text-lg font-extrabold">Waktu Sholat & Imsakiyah</h3>
-          <p class="text-xs text-sky-100 mt-0.5">${j.tanggal}</p>
-        </div>
-
-        <div class="bg-white rounded-3xl border border-[#0077E6]/20 divide-y divide-slate-100 overflow-hidden shadow-xs">
-          ${times.map(t => `
-            <div class="px-5 py-3.5 flex items-center justify-between hover:bg-[#0077E6]/5 transition">
-              <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl ${t.bg} flex items-center justify-center text-base">
-                  <i class="fa-solid ${t.icon}"></i>
-                </div>
-                <div>
-                  <p class="font-bold text-sm text-[#005BB5]">${t.nama}</p>
-                  <p class="text-[11px] text-slate-400">Waktu Indonesia Barat</p>
-                </div>
-              </div>
-              <span class="text-base font-extrabold text-[#0077E6] bg-[#0077E6]/10 px-3.5 py-1.5 rounded-xl tabular-nums">
-                ${t.jam} WIB
-              </span>
-            </div>
-          `).join('')}
-        </div>
-      `;
     }
-
     function getQuranDisplayPrefs() {
       try { const saved = JSON.parse(localStorage.getItem("sodikuna_quran_display") || "{}"); return { latin: saved.latin !== false, translation: saved.translation !== false }; }
       catch (e) { return { latin: true, translation: true }; }
