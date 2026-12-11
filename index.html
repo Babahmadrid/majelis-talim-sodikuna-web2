@@ -1918,7 +1918,7 @@
       button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin mr-2"></i>Mengunggah...';
       try {
         const data=new FormData();data.append('file',file);data.append('title',title);data.append('description',description);data.append('agenda_id',agendaId);
-        const response=await fetch(ACCESS_FUNCTION_URL,{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'x-jamaah-token':pinSessionToken,'x-doc-operation':'upload'},body:data});
+        const response=await fetch(ACCESS_FUNCTION_URL,{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'x-jamaah-token':pinSessionToken,'x-jamaah-action':'documentation_mutate','x-doc-operation':'upload'},body:data});
         const result=await response.json();if(!response.ok)throw new Error(result.error||'Upload dokumentasi gagal');
         await refreshAllData();renderDokumentasi(document.getElementById('mainContent'));showToast('Dokumentasi berhasil diunggah');
       } catch(error) { showToast('Gagal mengunggah: '+(error.message||'Periksa koneksi'),'danger'); }
@@ -1928,7 +1928,7 @@
     async function deleteDocumentation(id) {
       if(!pinSessionToken || !(await showModernConfirm('Foto atau video ini akan dihapus dari galeri.','Hapus dokumentasi',true)))return;
       try {
-        const response=await fetch(ACCESS_FUNCTION_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'x-jamaah-token':pinSessionToken,'x-doc-operation':'delete','x-doc-id':id},body:'{}'});
+        const response=await fetch(ACCESS_FUNCTION_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'x-jamaah-token':pinSessionToken,'x-jamaah-action':'documentation_mutate','x-doc-operation':'delete','x-doc-id':id},body:'{}'});
         const result=await response.json();if(!response.ok)throw new Error(result.error||'Dokumentasi gagal dihapus');
         await refreshAllData();renderDokumentasi(document.getElementById('mainContent'));showToast('Dokumentasi berhasil dihapus');
       } catch(error) {showToast('Gagal menghapus dokumentasi: '+error.message,'danger');}
