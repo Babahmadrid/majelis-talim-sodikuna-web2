@@ -1003,12 +1003,6 @@
     // =========================================================================
     // 6. MENU: Q.S. AR-RAHMAN (API EQURAN.ID SURAH 55 + AUDIO MURATTAL)
     // =========================================================================
-    // Ganti tanda waqaf/ornamen mushaf yang tidak terbaca di sebagian font dengan titik kecil.
-    // Harakat dan huruf Arab tetap dipertahankan.
-    function normalizeQuranMarks(text) {
-      return String(text || '').replace(/[\u06D6-\u06E4\u06E7-\u06ED]/g, '·');
-    }
-
     async function renderArRahman(container) {
       container.innerHTML = `
         ${subPageHeader("Q.S. Ar-Rahman", "Surah ke-55 • 78 Ayat • Makkiyah")}
@@ -1056,7 +1050,7 @@
               <div class="bg-white rounded-2xl p-4 border border-blue-100 shadow-2xs">
                 <div class="flex items-start justify-between gap-3 mb-2">
                   <span class="w-7 h-7 rounded-xl bg-blue-50 text-blue-800 font-bold text-xs flex items-center justify-center shrink-0">${a.nomorAyat}</span>
-                  <p class="quran-arabic text-2xl text-right text-slate-900 leading-loose flex-1" dir="rtl" lang="ar">${normalizeQuranMarks(a.teksArab)}</p>
+                  <p class="quran-arabic text-2xl text-right text-slate-900 leading-loose flex-1" dir="rtl" lang="ar">${a.teksArab}</p>
                 </div>
                 <p class="quran-latin ${getQuranDisplayPrefs().latin ? '' : 'hidden'} text-[11px] font-semibold text-blue-700 mb-1">${a.teksLatin}</p>
                 <p class="quran-translation ${getQuranDisplayPrefs().translation ? '' : 'hidden'} text-xs text-slate-600 leading-relaxed">${a.teksIndonesia}</p>
