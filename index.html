@@ -855,7 +855,7 @@
       let schedule=data.jadwal||data.schedule||data;
       if(Array.isArray(schedule)) schedule=schedule.find(row=>String(row.tanggal||row.date||'').includes(dateKey))||schedule[0]||{};
       if(schedule&&schedule[dateKey]) schedule=schedule[dateKey];
-      const value=(...keys)=>{for(const key of keys){const v=schedule&&schedule[key];if(v&&/^\\d{1,2}:\\d{2}/.test(String(v)))return String(v).slice(0,5);}return '--:--';};
+      const value=(...keys)=>{for(const key of keys){const v=schedule&&schedule[key];if(v&&/^\d{1,2}:\d{2}/.test(String(v)))return String(v).slice(0,5);}return '--:--';};
       const imsak=value('imsak','imsyak'),subuh=value('subuh','fajr'),dhuha=value('dhuha'),dzuhur=value('dzuhur','dhuhr'),ashar=value('ashar','asr'),maghrib=value('maghrib'),isya=value('isya','isha');
       if([subuh,dzuhur,ashar,maghrib,isya].some(v=>v==='--:--')) throw new Error('Data jadwal salat belum lengkap untuk '+city.displayName+'.');
       return {key:dateKey,data:{imsak,subuh,dhuha,dzuhur,ashar,maghrib,isya},locationName:city.displayName,sourceName:'Bimas Islam Kementerian Agama RI melalui MyQuran API',cityId:city.id};
