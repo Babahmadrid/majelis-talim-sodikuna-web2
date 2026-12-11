@@ -1569,9 +1569,15 @@
       if (!state.isAdmin) { showToast('Akses petugas absensi diperlukan','danger'); return; }
       const existing=attendanceRows.find(x=>String(x.attendance_date||'')===String(selectedAbsenDate)&&String(x.jamaah_id)===String(id));
       const selectedStatus=st==='Hadir'?'hadir':st==='Izin'?'izin':'sakit';
-      // Menekan status yang sama sekali lagi akan mengembalikan jamaah ke kondisi netral.
-      const status=existing&&String(existing.status||'').toLowerCase()===selectedStatus?'tidak_hadir':selectedStatus;
-      try{await callJamaahAccess('attendance_mutate',{operation:existing?'update':'create',data:{id:existing?.id,jamaah_id:id,attendance_date:selectedAbsenDate,status}},pinSessionToken);}catch(err){showToast('Gagal menyimpan absensi: '+(err.message||'Kesalahan server'),'danger');return;}
+      const neutralize=!!(existing&&String(existing.status||'').toLowerCase()===selectedStatus);
+      try{
+        if(neutralize){
+          // Status netral berarti tidak ada catatan absensi untuk jamaah pada tanggal ini.
+          await callJamaahAccess('attendance_mutate',{operation:'delete',id:existing.id},pinSessionToken);
+        }else{
+          await callJamaahAccess('attendance_mutate',{operation:existing?'update':'create',data:{id:existing?.id,jamaah_id:id,attendance_date:selectedAbsenDate,status:selectedStatus}},pinSessionToken);
+        }
+      }catch(err){showToast('Gagal menyimpan absensi: '+(err.message||'Kesalahan server'),'danger');return;}
       await refreshAllData();
       if(keepScanner){const statusEl=document.getElementById('qrPersonStatus'),badge=document.getElementById('qrPersonBadge'),msg=document.getElementById('attendanceQRMessage');if(statusEl)statusEl.textContent='HADIR';if(badge)badge.textContent='BERHASIL';if(msg)msg.textContent='Absensi berhasil dicatat. Silakan pindai QR jamaah berikutnya.';return;}
       renderAbsensiSektor(document.getElementById('mainContent'));
