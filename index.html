@@ -570,6 +570,32 @@
       }, 2400);
     }
 
+    function showModernDialog({title='Konfirmasi',message='',value='',placeholder='',confirmText='Lanjutkan',cancelText='Batal',input=false,danger=false}) {
+      return new Promise(resolve=>{
+        const old=document.getElementById('modernActionDialog');if(old)old.remove();
+        const overlay=document.createElement('div');
+        overlay.id='modernActionDialog';
+        overlay.className='fixed inset-0 z-[9999] flex items-center justify-center p-5 bg-slate-950/55 backdrop-blur-sm';
+        overlay.innerHTML='<div class="w-full max-w-md rounded-[28px] bg-white p-5 shadow-[0_24px_70px_rgba(0,30,70,.28)] border border-blue-50 animate-[fadeIn_.18s_ease-out]"><div class="flex items-start gap-3 mb-4"><div class="w-11 h-11 rounded-2xl '+(danger?'bg-rose-50 text-rose-600':'bg-blue-50 text-blue-700')+' flex items-center justify-center shrink-0"><i class="fa-solid '+(input?'fa-pen-to-square':danger?'fa-trash-can':'fa-circle-question')+' text-lg"></i></div><div class="min-w-0 flex-1"><h3 class="text-[17px] font-extrabold tracking-tight text-slate-800">'+title+'</h3><p id="modernDialogMessage" class="text-[13px] leading-relaxed text-slate-500 mt-1"></p></div><button type="button" id="modernDialogClose" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500"><i class="fa-solid fa-xmark"></i></button></div>'+(input?'<input id="modernDialogInput" class="w-full rounded-2xl border border-blue-100 bg-blue-50/50 px-4 py-3 text-[14px] font-semibold text-slate-800 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100" placeholder="'+placeholder+'" />':'')+'<div class="flex gap-2 mt-5"><button type="button" id="modernDialogCancel" class="flex-1 rounded-2xl bg-slate-100 px-4 py-3 text-[13px] font-bold text-slate-600">'+cancelText+'</button><button type="button" id="modernDialogConfirm" class="flex-1 rounded-2xl '+(danger?'bg-rose-600':'bg-gradient-to-r from-blue-700 to-sky-500')+' px-4 py-3 text-[13px] font-bold text-white shadow-md">'+confirmText+'</button></div></div>';
+        document.body.appendChild(overlay);
+        overlay.querySelector('#modernDialogMessage').textContent=message;
+        const field=overlay.querySelector('#modernDialogInput');if(field){field.value=value;setTimeout(()=>field.focus(),50);}
+        let done=false;
+        const finish=result=>{if(done)return;done=true;overlay.remove();resolve(result);};
+        overlay.querySelector('#modernDialogClose').onclick=()=>finish(input?null:false);
+        overlay.querySelector('#modernDialogCancel').onclick=()=>finish(input?null:false);
+        overlay.querySelector('#modernDialogConfirm').onclick=()=>finish(input?field.value:true);
+        overlay.addEventListener('click',e=>{if(e.target===overlay)finish(input?null:false);});
+        overlay.addEventListener('keydown',e=>{if(e.key==='Escape')finish(input?null:false);if(input&&e.key==='Enter')finish(field.value);});
+      });
+    }
+    function showModernConfirm(message,title='Konfirmasi',danger=false) {
+      return showModernDialog({title,message,confirmText:danger?'Ya, hapus':'Ya, lanjutkan',danger});
+    }
+    function showModernPrompt(message,value='') {
+      return showModernDialog({title:message,message:'Silakan periksa dan ubah informasi berikut.',value,placeholder:'Masukkan '+message.toLowerCase(),input:true,confirmText:'Simpan'});
+    }
+
     function subPageHeader(title, subtitle) {
       return `
         <div class="bg-white rounded-2xl p-3.5 border border-[#0077E6]/20 flex items-center justify-between gap-2 shadow-2xs">
@@ -1425,11 +1451,11 @@
     async function editJamaah(id){
       if(!state.isAdmin)return showToast('Akses pengurus diperlukan','danger');
       const j=state.jamaah.find(x=>String(x.id)===String(id));if(!j)return;
-      const name=prompt('Nama jamaah:',j.nama);if(name===null)return;
-      const address=prompt('Alamat:',j.alamat||'');if(address===null)return;
-      const phone=prompt('Nomor WhatsApp:',j.hp||'');if(phone===null)return;
-      const sector=prompt('Sektor (pilih persis):\n'+SECTOR_ORDER.join('\n'),j.sector||SECTOR_ORDER[0]);if(sector===null)return;
-      const status=prompt('Status: aktif / nonaktif',String(j.status||'AKTIF').toLowerCase());if(status===null)return;
+      const name=await showModernPrompt('Nama jamaah',j.nama);if(name===null)return;
+      const address=await showModernPrompt('Alamat',j.alamat||'');if(address===null)return;
+      const phone=await showModernPrompt('Nomor WhatsApp',j.hp||'');if(phone===null)return;
+      const sector=await showModernPrompt('Sektor (pilih persis): '+SECTOR_ORDER.join(', '),j.sector||SECTOR_ORDER[0]);if(sector===null)return;
+      const status=await showModernPrompt('Status: aktif / nonaktif',String(j.status||'AKTIF').toLowerCase());if(status===null)return;
       try{await callJamaahAccess('jamaah_mutate',{operation:'update',data:{id:j.id,name,address,phone,sector,status}},pinSessionToken);await refreshAllData();showToast('Data jamaah berhasil diperbarui');renderDataJamaah(document.getElementById('mainContent'));}catch(err){showToast('Gagal memperbarui: '+err.message,'danger');}
     }
     async function addJamaah(e){
@@ -1438,7 +1464,7 @@
       try{await callJamaahAccess('jamaah_mutate',{operation:'create',data:payload},pinSessionToken);await refreshAllData();showToast('Data jamaah tersimpan di Supabase');renderDataJamaah(document.getElementById('mainContent'));}catch(err){showToast('Gagal menyimpan: '+err.message,'danger');}
     }
     async function removeJamaah(id){
-      if(!state.isAdmin||!confirm('Hapus data jamaah ini dari database?'))return;
+      if(!state.isAdmin||!(await showModernConfirm('Data jamaah ini akan dihapus dari database. Tindakan ini tidak dapat dibatalkan.','Hapus data jamaah',true)))return;
       try{await callJamaahAccess('jamaah_mutate',{operation:'delete',id},pinSessionToken);await refreshAllData();showToast('Data jamaah dihapus');renderDataJamaah(document.getElementById('mainContent'));}catch(err){showToast('Gagal menghapus: '+err.message,'danger');}
     }
 
@@ -1592,7 +1618,7 @@
       await refreshAllData(); showToast('Agenda tersimpan di Supabase'); renderAgenda(document.getElementById('mainContent'));
     }
     async function deleteAgenda(id) {
-      if(!state.isAdmin||!confirm('Hapus agenda ini?')) return;
+      if(!state.isAdmin||!(await showModernConfirm('Agenda ini akan dihapus. Tindakan ini tidak dapat dibatalkan.','Hapus agenda',true))) return;
       const {error}=await supabaseClient.from('agenda').delete().eq('id',id);
       if(error){showToast('Gagal menghapus agenda: '+error.message,'danger');return;}
       await refreshAllData(); renderAgenda(document.getElementById('mainContent'));
@@ -1649,7 +1675,7 @@
       await refreshAllData(); showToast('Pengumuman diterbitkan'); renderPengumuman(document.getElementById('mainContent'));
     }
     async function deletePengumuman(id) {
-      if(!state.isAdmin||!confirm('Hapus pengumuman ini?')) return;
+      if(!state.isAdmin||!(await showModernConfirm('Pengumuman ini akan dihapus. Tindakan ini tidak dapat dibatalkan.','Hapus pengumuman',true))) return;
       const {error}=await supabaseClient.from('announcements').delete().eq('id',id);
       if(error){showToast('Gagal menghapus: '+error.message,'danger');return;}
       await refreshAllData(); renderPengumuman(document.getElementById('mainContent'));
@@ -1818,7 +1844,7 @@
       await refreshAllData(); showToast('Transaksi tersimpan di Supabase'); renderLaporanKas(document.getElementById('mainContent'));
     }
     async function deleteLaporan(id) {
-      if(!['super_admin','ketua','bendahara'].includes(currentProfile?.role)||!confirm('Hapus transaksi ini?')) return;
+      if(!['super_admin','ketua','bendahara'].includes(currentProfile?.role)||!(await showModernConfirm('Transaksi ini akan dihapus. Tindakan ini tidak dapat dibatalkan.','Hapus transaksi',true))) return;
       const {error}=await supabaseClient.from('finance').delete().eq('id',id);
       if(error){showToast('Gagal menghapus: '+error.message,'danger');return;}
       await refreshAllData(); renderLaporanKas(document.getElementById('mainContent'));
