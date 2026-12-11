@@ -798,7 +798,7 @@
           </div>
         </section>
 
-        \${currentUser ? \`
+        ${currentUser ? `
         <section class="bg-white rounded-3xl p-4 border border-blue-100 shadow-sm space-y-3">
           <div class="flex items-center gap-2 px-1"><span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-folder-open"></i></span><div><p class="text-[10px] font-extrabold tracking-[.16em] text-blue-600">LAIN-LAIN</p><p class="text-xs text-slate-500">Menu khusus Pengurus</p></div></div>
           <div class="grid grid-cols-2 gap-3">
@@ -806,7 +806,7 @@
             <button onclick="navigateTo('kupon-qurban')" class="rounded-2xl border border-amber-100 bg-gradient-to-br from-white to-amber-50 p-3 text-left active:scale-[.98] transition"><span class="w-11 h-11 rounded-xl bg-[#17466d] text-amber-300 flex items-center justify-center shadow"><i class="fa-solid fa-drumstick-bite text-lg"></i></span><span class="block mt-2 text-xs font-extrabold text-[#17466d]">Kupon Daging Qurban</span></button>
           </div>
         </section>
-        \` : ''}
+        ` : ''}
 
         <!-- 3. KARTU PENGUMUMAN TERBARU -->
         <section onclick="navigateTo('pengumuman')" class="cursor-pointer bg-white rounded-3xl p-4 shadow-xs border border-slate-100 hover:border-[#0077E6]/30 transition">
@@ -1904,6 +1904,29 @@
       const m = document.getElementById('docModal');
       m.classList.add('hidden');
       m.classList.remove('flex');
+    }
+
+
+    function renderCouponManager(container,type) {
+      if(!currentUser || !['super_admin','ketua','bendahara'].includes(currentProfile?.role)) {
+        container.innerHTML=subPageHeader('Kupon','Akses khusus Pengurus')+'<div class="bg-white rounded-3xl p-6 text-center border border-blue-100"><i class="fa-solid fa-lock text-3xl text-blue-600"></i><p class="font-bold text-sm text-[#17466d] mt-3">Akses Pengurus Diperlukan</p><button onclick="openRoleModal()" class="mt-4 rounded-xl bg-blue-700 text-white px-5 py-2.5 text-xs font-bold">Masuk Pengurus</button></div>'; return;
+      }
+      const title=type==='sembako'?'Kupon Sembako Ramadhan':'Kupon Daging Qurban';
+      const active=state.jamaah.filter(j=>String(j.status||'').toLowerCase()==='aktif');
+      container.innerHTML=subPageHeader(title,'Cetak ukuran kartu KTP • data dari Data Jamaah')+'<section class="bg-white rounded-3xl border border-blue-100 overflow-hidden"><div class="p-4 bg-gradient-to-r from-[#064b91] to-[#0878d8] text-white"><p class="text-[10px] font-bold tracking-widest">YAYASAN SODIKUNA</p><h2 class="text-xl font-black mt-1">'+title+'</h2><p class="text-xs text-sky-100">Majelis Ta’lim Sodikuna</p></div><div class="p-4 space-y-3"><div class="grid grid-cols-2 gap-2"><div class="rounded-xl bg-blue-50 p-3"><p class="text-[10px] text-slate-500">Jamaah aktif</p><b class="text-xl text-blue-800">'+active.length+'</b></div><div class="rounded-xl bg-sky-50 p-3"><p class="text-[10px] text-slate-500">Ukuran</p><b class="text-sm text-blue-800">85,6 × 54 mm</b></div></div><label class="block text-xs font-bold">Pilih sektor penerima</label><select id="couponSector" class="w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-sm"><option value="__ALL__">Semua sektor</option>'+SECTOR_ORDER.map(x=>'<option value="'+reportEscape(x)+'">'+reportEscape(x)+'</option>').join('')+'</select><p id="couponCount" class="text-xs text-slate-500">'+active.length+' kupon akan dicetak.</p><button onclick="printJamaahCoupons(\''+type+'\')" class="w-full rounded-2xl bg-blue-700 text-white py-3.5 text-sm font-extrabold"><i class="fa-solid fa-print mr-2"></i>Cetak Kupon</button><p class="text-[10px] text-slate-500">Satu kupon per jamaah. Nama, nomor anggota, dan sektor diambil dari database. Tanpa nomor unik.</p></div></section>';
+      document.getElementById('couponSector').addEventListener('change',function(){const n=active.filter(j=>this.value==='__ALL__'||j.sector===this.value).length;document.getElementById('couponCount').textContent=n+' kupon akan dicetak.';});
+    }
+
+    function printJamaahCoupons(type) {
+      if(!currentUser || !['super_admin','ketua','bendahara'].includes(currentProfile?.role)){showToast('Akses Pengurus diperlukan','danger');return;}
+      const sector=document.getElementById('couponSector')?.value||'__ALL__';
+      const list=state.jamaah.filter(j=>String(j.status||'').toLowerCase()==='aktif').filter(j=>sector==='__ALL__'||j.sector===sector);
+      if(!list.length){showToast('Tidak ada jamaah aktif pada sektor ini','danger');return;}
+      const title=type==='sembako'?'KUPON SEMBAKO RAMADHAN':'KUPON DAGING QURBAN';
+      const color=type==='sembako'?'#0759a8':'#123c69';
+      const cards=list.map(j=>'<article class="coupon"><header><b>YAYASAN SODIKUNA</b><small>MAJELIS TA’LIM SODIKUNA</small><h1>'+title+'</h1></header><main><p><b>NAMA</b><span>'+reportEscape(j.nama||'')+'</span></p><p><b>NO. ANGGOTA</b><span>'+reportEscape(j.member_no||'—')+'</span></p><p><b>SEKTOR</b><span>'+reportEscape(j.sector||'—')+'</span></p></main><footer>CARINGIN • KABUPATEN SUKABUMI</footer></article>').join('');
+      const w=window.open('','_blank');if(!w){showToast('Izinkan pop-up untuk mencetak kupon','danger');return;}
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:85.6mm 54mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial;-webkit-print-color-adjust:exact;print-color-adjust:exact}.coupon{width:85.6mm;height:54mm;position:relative;overflow:hidden;border:1mm solid '+color+';border-radius:3mm;background:linear-gradient(135deg,#fff,#eaf4ff);page-break-after:always}header{height:21mm;background:linear-gradient(110deg,#063b79,'+color+',#087ad2);color:white;padding:2.5mm 3mm;text-align:center;border-bottom:1mm solid #e7c75d}header b{display:block;font-size:8pt;letter-spacing:1px}header small{font-size:5pt}h1{font-size:12pt;margin:2mm 0 0}main{padding:3mm 4mm}main p{display:grid;grid-template-columns:22mm 1fr;gap:2mm;align-items:center;margin:0 0 2mm;font-size:6.5pt;color:#123c69}main b{background:'+color+';color:white;padding:1.5mm;border-radius:1mm}main span{border:.3mm solid #8cb4d8;border-radius:1mm;padding:1.5mm;height:6mm;font-size:7pt;font-weight:bold;white-space:nowrap;overflow:hidden}footer{position:absolute;bottom:1mm;right:3mm;font-size:4pt;color:#68829c}@media screen{body{background:#eaf2fa;padding:8px}.coupon{margin:0 auto 8px;box-shadow:0 2px 10px #0002}}</style></head><body>'+cards+'<script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script></body></html>');w.document.close();
     }
 
     // =========================================================================
