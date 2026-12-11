@@ -1442,7 +1442,7 @@
       if(!selectedAbsenDate) selectedAbsenDate=new Date().toLocaleDateString('en-CA');
       const rows=attendanceRows.filter(x=>String(x.attendance_date||'')===String(selectedAbsenDate));
       const record={};
-      rows.forEach(x=>record[String(x.jamaah_id)]=String(x.status||'').toLowerCase()==='hadir'?'Hadir':String(x.status||'').toLowerCase()==='izin'?'Izin':String(x.status||'').toLowerCase()==='alpa'?'Alpa':'Belum');
+      rows.forEach(x=>record[String(x.jamaah_id)]=String(x.status||'').toLowerCase()==='hadir'?'Hadir':String(x.status||'').toLowerCase()==='izin'?'Izin':String(x.status||'').toLowerCase()==='sakit'?'Sakit':String(x.status||'').toLowerCase()==='alpa'?'Tidak Hadir':'Belum');
       const total=state.jamaah.length,hadir=state.jamaah.filter(j=>record[String(j.id)]==='Hadir').length,pct=total?Math.round(hadir/total*100):0;
       const groups=SECTOR_ORDER.map(sector=>({sector,items:state.jamaah.filter(j=>(j.sector||'Tanpa sektor')===sector)})).filter(g=>g.items.length);
       const other=state.jamaah.filter(j=>!SECTOR_ORDER.includes(j.sector||'Tanpa sektor'));
@@ -1450,6 +1450,8 @@
       container.innerHTML=`
         ${subPageHeader('Absensi Jamaah','Rekap kehadiran berdasarkan tanggal kajian')}
         <div class="bg-white rounded-3xl p-4 border border-blue-100 space-y-3">
+          <div class="grid grid-cols-2 gap-3"><button onclick="startAttendanceQR()" class="rounded-2xl p-4 text-white font-extrabold bg-gradient-to-br from-blue-600 to-cyan-500 shadow-lg"><i class="fa-solid fa-qrcode text-2xl block mb-2"></i>Scan QR Jamaah</button><button onclick="stopAttendanceQR()" class="rounded-2xl p-4 text-blue-800 font-bold bg-blue-50 border border-blue-200"><i class="fa-solid fa-camera text-2xl block mb-2"></i>Tutup Kamera</button></div>
+          <div id="attendanceQRPanel" class="hidden rounded-2xl overflow-hidden bg-slate-950"><video id="attendanceQRVideo" class="w-full max-h-72 object-cover" autoplay playsinline muted></video><p id="attendanceQRMessage" class="text-center text-white text-xs p-3">Arahkan QR kartu jamaah ke kamera.</p></div>
           <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Tanggal Kajian</label>
             <input type="date" value="${selectedAbsenDate}" onchange="changeAbsenDate(this.value)" class="w-full px-3 py-3 bg-blue-50 border border-blue-200 rounded-xl text-sm font-bold text-blue-900">
           </div>
@@ -1459,18 +1461,53 @@
           </div>
         </div>
         ${`<div class="space-y-3">
-            ${groups.map(g=>`<details class="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden"><summary class="list-none cursor-pointer flex items-center gap-3 p-4 bg-gradient-to-r from-blue-50 to-white"><span class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-folder"></i></span><span class="flex-1 min-w-0 font-extrabold text-sm text-[#005BB5]">${g.sector}</span><span class="text-[11px] font-bold bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full">${g.items.length} jamaah</span><i class="fa-solid fa-chevron-down text-blue-600"></i></summary><div class="p-3 space-y-2 border-t border-blue-100">${g.items.map(j=>{const st=record[String(j.id)]||'Belum';return `<div class="bg-white rounded-xl p-3 border border-blue-50 flex items-center justify-between gap-2"><div class="min-w-0"><h4 class="font-bold text-xs text-[#0f2952] truncate">${j.nama}</h4><p class="text-[10px] text-slate-400">${st==='Belum'?'Belum diabsen':st}</p></div><div class="flex gap-1 shrink-0">${['Hadir','Izin','Alpa'].map(opt=>{const active=st===opt,cls=active?(opt==='Hadir'?'bg-emerald-600 text-white border-emerald-600':opt==='Izin'?'bg-amber-500 text-white border-amber-500':'bg-rose-600 text-white border-rose-600'):'bg-slate-50 text-slate-500 border-slate-200';return `<button onclick="setAbsen('${j.id}','${opt}')" class="px-2 py-1.5 rounded-lg text-[10px] font-bold border ${cls}">${opt}</button>`}).join('')}</div></div>`}).join('')}</div></details>`).join('')}
+            ${groups.map(g=>`<details class="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden"><summary class="list-none cursor-pointer flex items-center gap-3 p-4 bg-gradient-to-r from-blue-50 to-white"><span class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-folder"></i></span><span class="flex-1 min-w-0 font-extrabold text-sm text-[#005BB5]">${g.sector}</span><span class="text-[11px] font-bold bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full">${g.items.length} jamaah</span><i class="fa-solid fa-chevron-down text-blue-600"></i></summary><div class="p-3 space-y-2 border-t border-blue-100">${g.items.map(j=>{const st=record[String(j.id)]||'Belum';return `<div class="bg-white rounded-xl p-3 border border-blue-50 flex items-center justify-between gap-2"><div class="min-w-0"><h4 class="font-bold text-xs text-[#0f2952] truncate">${j.nama}</h4><p class="text-[10px] text-slate-400">${st==='Belum'?'Belum diabsen':st}</p></div><div class="flex gap-1 shrink-0">${['Hadir','Tidak Hadir','Izin','Sakit'].map(opt=>{const active=st===opt,cls=active?(opt==='Hadir'?'bg-emerald-600 text-white border-emerald-600':opt==='Izin'?'bg-amber-500 text-white border-amber-500':opt==='Sakit'?'bg-orange-600 text-white border-orange-600':'bg-rose-600 text-white border-rose-600'):'bg-slate-50 text-slate-500 border-slate-200';return `<button onclick="setAbsen('${j.id}','${opt}')" class="px-2 py-1.5 rounded-lg text-[10px] font-bold border ${cls}">${opt}</button>`}).join('')}</div></div>`}).join('')}</div></details>`).join('')}
           </div>`}
       `;
+    }
+
+
+    let attendanceQRStream=null, attendanceQRActive=false, attendanceQRBusy=false;
+    async function startAttendanceQR(){
+      const panel=document.getElementById('attendanceQRPanel'),video=document.getElementById('attendanceQRVideo'),msg=document.getElementById('attendanceQRMessage');
+      if(!panel||!video)return;
+      if(!('BarcodeDetector' in window)){showToast('Pemindai QR belum didukung browser ini. Gunakan Chrome terbaru.','danger');return;}
+      try{
+        const detector=new BarcodeDetector({formats:['qr_code']});
+        attendanceQRStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+        video.srcObject=attendanceQRStream;await video.play();panel.classList.remove('hidden');attendanceQRActive=true;msg.textContent='Arahkan QR kartu jamaah ke kamera.';
+        const scan=async()=>{
+          if(!attendanceQRActive||attendanceQRBusy)return;
+          try{
+            if(video.readyState>=2){
+              const codes=await detector.detect(video);
+              if(codes.length){
+                attendanceQRBusy=true;
+                let data={};try{data=JSON.parse(codes[0].rawValue)}catch(_){}
+                const j=state.jamaah.find(x=>String(x.id)===String(data.id)||String(x.member_no)===String(data.member_no||codes[0].rawValue));
+                if(j){msg.textContent='Ditemukan: '+j.nama;await setAbsen(j.id,'Hadir');stopAttendanceQR();showToast('Absensi hadir: '+j.nama);}
+                else{msg.textContent='QR tidak terdaftar. Coba kartu jamaah yang benar.';attendanceQRBusy=false;}
+              }
+            }
+          }catch(e){console.warn('QR scan:',e);}
+          if(attendanceQRActive&&!attendanceQRBusy)requestAnimationFrame(scan);
+        };requestAnimationFrame(scan);
+      }catch(e){showToast('Kamera tidak dapat dibuka: '+e.message,'danger');stopAttendanceQR();}
+    }
+    function stopAttendanceQR(){
+      attendanceQRActive=false;attendanceQRBusy=false;
+      if(attendanceQRStream){attendanceQRStream.getTracks().forEach(t=>t.stop());attendanceQRStream=null;}
+      const video=document.getElementById('attendanceQRVideo'),panel=document.getElementById('attendanceQRPanel');
+      if(video)video.srcObject=null;if(panel)panel.classList.add('hidden');
     }
 
     function changeAbsenDate(val) { selectedAbsenDate=val||''; renderAbsensi(document.getElementById('mainContent')); }
 
     async function setAbsen(id, st) {
       if (!state.isAdmin) { showToast('Akses petugas absensi diperlukan','danger'); return; }
-      const status=st==='Hadir'?'hadir':st==='Izin'?'izin':'alpa';
+      const status=st==='Hadir'?'hadir':st==='Izin'?'izin':st==='Sakit'?'sakit':'alpa';
       const existing=attendanceRows.find(x=>String(x.attendance_date||'')===String(selectedAbsenDate)&&String(x.jamaah_id)===String(id));
-      const result=existing?await supabaseClient.from('attendance').update({status,recorded_by:currentUser.id}).eq('id',existing.id):await supabaseClient.from('attendance').insert({attendance_date:selectedAbsenDate,agenda_id:null,jamaah_id:id,status,recorded_by:currentUser.id});
+      const result=existing?await supabaseClient.from('attendance').update({status,recorded_by:null}).eq('id',existing.id):await supabaseClient.from('attendance').insert({attendance_date:selectedAbsenDate,agenda_id:null,jamaah_id:id,status,recorded_by:null});
       if(result.error){showToast('Gagal menyimpan absensi: '+result.error.message,'danger');return;}
       await refreshAllData();renderAbsensi(document.getElementById('mainContent'));
     }
