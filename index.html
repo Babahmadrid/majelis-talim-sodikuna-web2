@@ -1763,14 +1763,15 @@
         body+=reportSectorHeading(group.sector,group.members.length)+'<table><thead><tr><th class="center" style="width:16%">NO. ANGGOTA</th><th>NAMA JAMAAH</th><th class="center" style="width:30%">STATUS KEHADIRAN</th></tr></thead><tbody>';
         group.members.forEach((j,i)=>{
           const r=rows.find(x=>String(x.jamaah_id)===String(j.id));
-          const st=String(r?.status||'belum').toLowerCase();
-          const label=({hadir:'Hadir',izin:'Izin',alpa:'Alpa',belum:'Belum dicatat','tidak hadir':'Alpa'})[st]||'Belum dicatat';
-          if(st==='hadir')hadir++;else if(st==='izin')izin++;else if(st==='alpa'||st==='tidak hadir')alpa++;
-          body+='<tr><td class="center">'+reportEscape(j.member_no||String(i+1).padStart(2,'0'))+'</td><td>'+reportEscape(j.nama)+'</td><td class="center">'+(st==='hadir'?'<span class="status-hadir">'+label+'</span>':st==='izin'?'<span class="status-izin">'+label+'</span>':label)+'</td></tr>';
+          const rawStatus=String(r?.status||'').trim().toLowerCase();
+          const st=rawStatus==='hadir'?'hadir':rawStatus==='izin'?'izin':'tidak hadir';
+          const label=st==='hadir'?'Hadir':st==='izin'?'Izin':'Tidak Hadir';
+          if(st==='hadir')hadir++;else if(st==='izin')izin++;else alpa++;
+          body+='<tr><td class="center">'+reportEscape(j.member_no||String(i+1).padStart(2,'0'))+'</td><td>'+reportEscape(j.nama)+'</td><td class="center">'+(st==='hadir'?'<span class="status-hadir">'+label+'</span>':st==='izin'?'<span class="status-izin">'+label+'</span>':'<span class="status-alpa">'+label+'</span>')+'</td></tr>';
         });
         body+='</tbody></table>';
       }
-      body+='<p class="report-note">Ringkasan status: Hadir '+hadir+' · Izin '+izin+' · Alpa '+alpa+' · Belum dicatat '+Math.max(0,state.jamaah.length-hadir-izin-alpa)+'.</p>';
+      body+='<p class="report-note">Ringkasan status: Hadir '+hadir+' · Izin '+izin+' · Tidak Hadir '+alpa+'.</p>';
       openReportPrint('Rekap Absensi Pertanggal Pengajian',body);
     }
 
