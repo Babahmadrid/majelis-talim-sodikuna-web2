@@ -813,7 +813,7 @@
       const address=result.address||{};
       const raw=address.county||address.state_district||address.city||address.town||address.municipality||'';
       if(!raw) throw new Error('Kabupaten/kota dari lokasi HP tidak ditemukan.');
-      const keyword=raw.replace(/^Kabupaten\\s+/i,'').replace(/^Kota\\s+/i,'').trim();
+      const keyword=raw.replace(/^Kabupaten\s+/i,'').replace(/^Kota\s+/i,'').trim();
       if(!prayerCityCache){
         const listResponse=await fetch('https://api.myquran.com/v2/sholat/kota/semua',{headers:{'Accept':'application/json'}});
         if(!listResponse.ok) throw new Error('Daftar kota jadwal salat tidak tersedia.');
@@ -821,10 +821,10 @@
         prayerCityCache=listPayload.data||[];
       }
       const normalized=keyword.toUpperCase().replace(/[^A-Z0-9]/g,'');
-      let city=prayerCityCache.find(item=>String(item.lokasi||'').toUpperCase().replace(/^(KAB\\.|KOTA)\\s*/,'').replace(/[^A-Z0-9]/g,'')===normalized);
+      let city=prayerCityCache.find(item=>String(item.lokasi||'').toUpperCase().replace(/^(KAB\.|KOTA)\s*/,'').replace(/[^A-Z0-9]/g,'')===normalized);
       if(!city) city=prayerCityCache.find(item=>String(item.lokasi||'').toUpperCase().includes(normalized));
       if(!city) throw new Error('Jadwal untuk '+keyword+' tidak ditemukan.');
-      return {id:String(city.id),lokasi:city.lokasi,displayName:city.lokasi.replace(/^KAB\\.\\s*/,'Kabupaten ').replace(/^KOTA\\s*/,'Kota ')};
+      return {id:String(city.id),lokasi:city.lokasi,displayName:city.lokasi.replace(/^KAB\.\s*/,'Kabupaten ').replace(/^KOTA\\s*/,'Kota ')};
     }
 
     async function resolvePrayerCity(forceGps=false) {
