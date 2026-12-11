@@ -955,6 +955,7 @@
           <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700 mb-2"></i>
           <p class="text-xs text-slate-500">Mengambil jadwal sholat Caringin Wetan, Kab. Sukabumi...</p>
         </div>
+        <p class="text-center text-[10px] text-slate-400 mt-2">Sumber jadwal: Kemenag RI melalui Sajadah</p>
       `;
 
       let j=null;
@@ -984,7 +985,7 @@
         return;
       }
       const tanggal=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-      j={...j,imsak:j.imsak||'--:--',dhuha:j.sunrise||'--:--',tanggal};
+      j={...j,imsak:j.imsak||'--:--',dhuha:j.dhuha||'--:--',tanggal};
       const times = [
         { nama: "Imsak", jam: j.imsak, icon: "fa-cloud-moon", bg: "bg-indigo-50 text-indigo-600" },
         { nama: "Subuh", jam: j.subuh, icon: "fa-sun", bg: "bg-sky-50 text-sky-600" },
