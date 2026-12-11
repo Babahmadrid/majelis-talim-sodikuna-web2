@@ -244,7 +244,7 @@
   <div id="docModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4" onclick="closeDocModal()">
     <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
       <div class="relative h-56 bg-blue-950">
-        <img id="docModalImg" src="" alt="Dokumentasi" class="w-full h-full object-cover">
+        <img id="docModalImg" src="" alt="Dokumentasi" class="w-full h-full object-cover"><video id="docModalVideo" class="hidden h-full w-full bg-black object-contain" controls playsinline></video>
         <button onclick="closeDocModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center">
           <i class="fa-solid fa-xmark text-sm"></i>
         </button>
@@ -551,7 +551,7 @@
       state.agenda=(data.agenda||[]).map(x=>({...x,judul:x.title,waktu:[x.event_date,x.event_time].filter(Boolean).join(' • '),tempat:x.location||'',pemateri:x.speaker||''}));
       state.pengumuman=(data.announcements||[]).map(x=>({...x,judul:x.title,isi:x.body,tanggal:new Date(x.created_at).toLocaleDateString('id-ID'),penting:false}));
       state.laporan=pinSessionToken?(data.finance||[]).map(x=>({...x,tanggal:x.transaction_date,keterangan:x.description,jenis:x.type==='masuk'?'Masuk':'Keluar',nominal:Number(x.amount)})):[];
-      window.docsList=(data.documentation||[]).map(x=>({id:x.id,judul:x.title,tanggal:new Date(x.created_at).toLocaleDateString('id-ID'),deskripsi:x.description||'',img:x.media_url||''}));
+      window.docsList=(data.documentation||[]).map(x=>({id:x.id,judul:x.title,tanggal:new Date(x.created_at).toLocaleDateString('id-ID'),deskripsi:x.description||'',img:x.media_url||'',media_type:x.media_type||'image',agenda_id:x.agenda_id||null}));
       attendanceRows=pinSessionToken?(data.attendance||[]):[];
       state.absensiByDate={};
     }
@@ -1899,45 +1899,70 @@
     // =========================================================================
     window.docsList = window.docsList || [];
 
+    function documentationEscape(value) {
+      return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function uploadDocumentation(event) {
+      event.preventDefault();
+      if(!pinSessionToken || !currentUser) { showToast('Masuk sebagai Pengurus untuk mengunggah dokumentasi','danger'); return; }
+      const form=document.getElementById('documentationUploadForm');
+      const fileInput=document.getElementById('documentationFile');
+      const file=fileInput?.files?.[0];
+      const title=document.getElementById('documentationTitle')?.value.trim();
+      const description=document.getElementById('documentationDescription')?.value.trim()||'';
+      const agendaId=document.getElementById('documentationAgenda')?.value||'';
+      if(!file){showToast('Pilih foto atau video terlebih dahulu','danger');return;}
+      if(!title){showToast('Judul dokumentasi wajib diisi','danger');return;}
+      const button=document.getElementById('documentationUploadButton');
+      button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin mr-2"></i>Mengunggah...';
+      try {
+        const data=new FormData();data.append('file',file);data.append('title',title);data.append('description',description);data.append('agenda_id',agendaId);
+        const response=await fetch(ACCESS_FUNCTION_URL,{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'x-jamaah-token':pinSessionToken,'x-doc-operation':'upload'},body:data});
+        const result=await response.json();if(!response.ok)throw new Error(result.error||'Upload dokumentasi gagal');
+        await refreshAllData();renderDokumentasi(document.getElementById('mainContent'));showToast('Dokumentasi berhasil diunggah');
+      } catch(error) { showToast('Gagal mengunggah: '+(error.message||'Periksa koneksi'),'danger'); }
+      finally { const current=document.getElementById('documentationUploadButton');if(current){current.disabled=false;current.innerHTML='<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Unggah Dokumentasi';} }
+    }
+
+    async function deleteDocumentation(id) {
+      if(!pinSessionToken || !(await showModernConfirm('Foto atau video ini akan dihapus dari galeri.','Hapus dokumentasi',true)))return;
+      try {
+        const response=await fetch(ACCESS_FUNCTION_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'x-jamaah-token':pinSessionToken,'x-doc-operation':'delete','x-doc-id':id},body:'{}'});
+        const result=await response.json();if(!response.ok)throw new Error(result.error||'Dokumentasi gagal dihapus');
+        await refreshAllData();renderDokumentasi(document.getElementById('mainContent'));showToast('Dokumentasi berhasil dihapus');
+      } catch(error) {showToast('Gagal menghapus dokumentasi: '+error.message,'danger');}
+    }
+
     function renderDokumentasi(container) {
-      if (!currentUser) { container.innerHTML = `${subPageHeader('Dokumentasi Kegiatan','Galeri Majelis')}<div class="bg-white rounded-2xl p-5 text-center text-xs">Silakan masuk untuk melihat dokumentasi.</div>`; return; }
-      container.innerHTML = `
-        ${subPageHeader("Dokumentasi Kegiatan", "Galeri Foto Majelis Ta'lim Sodikuna")}
-        <div class="space-y-4">
-          ${docsList.map(d => `
-            <div onclick="openDocModal('${d.id}')" class="cursor-pointer bg-white rounded-3xl overflow-hidden border border-blue-100 shadow-2xs hover:border-blue-300 transition">
-              <div class="h-44 bg-blue-950 relative">
-                <img src="${d.img}" alt="${d.judul}" onerror="this.src='https://placehold.co/600x350/0f2952/ffffff?text=Majelis+Sodikuna'" class="w-full h-full object-cover">
-                <span class="absolute bottom-3 left-3 bg-blue-900/85 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">${d.tanggal}</span>
-              </div>
-              <div class="p-4">
-                <h4 class="font-extrabold text-sm text-[#0f2952]">${d.judul}</h4>
-                <p class="text-xs text-slate-500 mt-1 line-clamp-2">${d.deskripsi}</p>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
+      const items=window.docsList||[];
+      const agendaOptions=state.agenda.map(a=>'<option value="'+documentationEscape(a.id)+'">'+documentationEscape(a.judul)+'</option>').join('');
+      const uploadForm=currentUser?'<section class="rounded-3xl border border-blue-100 bg-white p-4 shadow-sm"><div class="flex items-center gap-3 mb-4"><span class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-cloud-arrow-up text-xl"></i></span><div><h3 class="font-extrabold text-sm text-[#17466d]">Tambah Dokumentasi</h3><p class="text-[11px] text-slate-500">Unggah foto atau video kegiatan</p></div></div><form id="documentationUploadForm" class="space-y-3"><label class="block text-xs font-bold text-slate-700">Foto / Video <input id="documentationFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" required class="mt-1 block w-full rounded-2xl border border-blue-100 bg-blue-50/50 p-3 text-xs file:mr-3 file:rounded-xl file:border-0 file:bg-blue-700 file:px-3 file:py-2 file:text-white"></label><p class="text-[10px] text-slate-500 -mt-2">Format JPG, PNG, WEBP, GIF, MP4, WEBM, MOV • Maksimal 50 MB.</p><input id="documentationTitle" maxlength="140" required placeholder="Judul kegiatan" class="w-full rounded-xl border border-blue-100 bg-slate-50 px-3.5 py-3 text-sm"><textarea id="documentationDescription" maxlength="1200" rows="2" placeholder="Keterangan singkat (opsional)" class="w-full rounded-xl border border-blue-100 bg-slate-50 px-3.5 py-3 text-sm"></textarea><select id="documentationAgenda" class="w-full rounded-xl border border-blue-100 bg-slate-50 px-3.5 py-3 text-sm"><option value="">Hubungkan ke agenda (opsional)</option>'+agendaOptions+'</select><button id="documentationUploadButton" type="submit" class="w-full rounded-2xl bg-gradient-to-r from-[#075bb2] to-[#0788e8] py-3 text-sm font-extrabold text-white shadow-md"><i class="fa-solid fa-cloud-arrow-up mr-2"></i>Unggah Dokumentasi</button></form></section>':'<div class="rounded-2xl border border-blue-100 bg-white p-4 text-center text-xs text-slate-500"><i class="fa-solid fa-lock text-blue-600 text-xl"></i><p class="mt-2 font-semibold">Login Pengurus diperlukan untuk mengunggah dokumentasi.</p></div>';
+      const cards=items.length?'<div class="grid grid-cols-1 gap-4">'+items.map(d=>{const media=d.media_type==='video'?'<video src="'+documentationEscape(d.img)+'" class="h-52 w-full bg-slate-950 object-cover" controls preload="metadata" playsinline></video>':'<img src="'+documentationEscape(d.img)+'" alt="'+documentationEscape(d.judul)+'" loading="lazy" class="h-52 w-full object-cover">';return '<article class="overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-sm"><button type="button" onclick="openDocModal(\''+documentationEscape(d.id)+'\')" class="block w-full text-left"><div class="relative">'+media+'<span class="absolute bottom-3 left-3 rounded-full bg-[#064b91]/90 px-3 py-1 text-[10px] font-bold text-white">'+(d.media_type==='video'?'VIDEO':'FOTO')+'</span></div><div class="p-4"><div class="text-[10px] font-bold text-blue-700">'+documentationEscape(d.tanggal)+'</div><h4 class="mt-1 font-extrabold text-sm text-[#0f2952]">'+documentationEscape(d.judul)+'</h4><p class="mt-1 text-xs leading-relaxed text-slate-500">'+documentationEscape(d.deskripsi)+'</p></div></button>'+(currentUser?'<div class="flex justify-end border-t border-slate-100 px-4 py-2"><button type="button" onclick="event.stopPropagation();deleteDocumentation(\''+documentationEscape(d.id)+'\')" class="rounded-xl px-3 py-2 text-xs font-bold text-rose-600"><i class="fa-solid fa-trash-can mr-1"></i>Hapus</button></div>':'')+'</article>';}).join('')+'</div>':'<div class="rounded-3xl border border-dashed border-blue-200 bg-white/80 px-5 py-10 text-center"><div class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-blue-50 text-blue-600"><i class="fa-regular fa-images text-3xl"></i></div><h3 class="mt-4 font-extrabold text-[#17466d]">Belum ada dokumentasi</h3><p class="mt-1 text-xs text-slate-500">Foto dan video kegiatan Majelis akan tampil di sini.</p></div>';
+      container.innerHTML=subPageHeader('Dokumentasi Kegiatan',"Galeri Foto & Video Majelis Ta'lim Sodikuna")+'<div class="space-y-4">'+uploadForm+cards+'</div>';
+      document.getElementById('documentationUploadForm')?.addEventListener('submit',uploadDocumentation);
     }
 
     function openDocModal(id) {
-      const d = docsList.find(x => x.id === id);
-      if (!d) return;
-      document.getElementById('docModalImg').src = d.img;
-      document.getElementById('docModalDate').textContent = d.tanggal;
-      document.getElementById('docModalTitle').textContent = d.judul;
-      document.getElementById('docModalDesc').textContent = d.deskripsi;
-      const m = document.getElementById('docModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+      const d=(window.docsList||[]).find(x=>String(x.id)===String(id));if(!d)return;
+      const image=document.getElementById('docModalImg');const video=document.getElementById('docModalVideo');
+      if(d.media_type==='video'){
+        if(image)image.classList.add('hidden');
+        if(video){video.src=d.img;video.classList.remove('hidden');video.load();}
+      }else{
+        if(video){video.pause();video.removeAttribute('src');video.classList.add('hidden');}
+        if(image){image.src=d.img;image.classList.remove('hidden');}
+      }
+      document.getElementById('docModalDate').textContent=d.tanggal;
+      document.getElementById('docModalTitle').textContent=d.judul;
+      document.getElementById('docModalDesc').textContent=d.deskripsi;
+      const m=document.getElementById('docModal');m.classList.remove('hidden');m.classList.add('flex');
     }
 
     function closeDocModal() {
-      const m = document.getElementById('docModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+      const video=document.getElementById('docModalVideo');if(video){video.pause();video.removeAttribute('src');}
+      const m=document.getElementById('docModal');m.classList.add('hidden');m.classList.remove('flex');
     }
-
 
 
     function renderLainLain(container) {
