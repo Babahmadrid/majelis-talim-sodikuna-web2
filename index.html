@@ -1993,35 +1993,37 @@
       if(!j||String(j.status||'').toLowerCase()!=='aktif'){showToast('Penerima yang dipilih tidak tersedia','danger');return;}
       const title=type==='sembako'?'KUPON SEMBAKO RAMADHAN':'KUPON DAGING QURBAN';
       const color=type==='sembako'?'#0759a8':'#123c69';
-      const safeName=v=>String(v||'Jamaah').normalize('NFKD').replace(/[^a-z0-9-_ ]/gi,'').trim().replace(/\\s+/g,'-')||'Jamaah';
+      const safeName=v=>String(v||'Jamaah').normalize('NFKD').replace(/[^a-z0-9-_ ]/gi,'').trim().replace(/\s+/g,'-')||'Jamaah';
+      const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
       const w=window.open('','_blank','width=520,height=720');
-      if(!w){showToast('Izinkan pop-up untuk mengunduh kupon','danger');return;}
-      w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>*{box-sizing:border-box}body{margin:0;padding:18px;background:#eef4fb;font-family:Arial,sans-serif;color:#12345a}.coupon{width:324px;height:204px;position:relative;overflow:hidden;border:4px solid '+color+';border-radius:12px;background:linear-gradient(135deg,#fff,#eaf4ff);margin:18px auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}header{height:87px;background:linear-gradient(110deg,#063b79,'+color+',#087ad2);color:white;padding:8px 11px;text-align:center;border-bottom:4px solid #e7c75d}header b{display:block;font-size:14px;letter-spacing:1px}header small{font-size:9px}h1{font-size:20px;margin:5px 0}.year{display:inline-block;border-radius:20px;background:#f4c84c;color:#123c69;padding:3px 11px;font-size:12px;font-weight:bold}main{padding:9px 14px}main p{display:grid;grid-template-columns:83px 1fr;gap:7px;align-items:center;margin:0 0 6px;font-size:10px;color:#123c69}main b{background:'+color+';color:white;padding:5px;border-radius:4px}main span{border:1px solid #8cb4d8;border-radius:4px;padding:5px;height:23px;font-size:11px;font-weight:bold;white-space:nowrap;overflow:hidden}footer{position:absolute;bottom:4px;right:10px;font-size:7px;color:#68829c}.download{display:block;margin:14px auto;padding:12px 24px;background:#075fb5;color:#fff;border:0;border-radius:12px;font-weight:700;font-size:14px}.status{text-align:center;font-size:12px;color:#64748b}</style></head><body><div class="status" id="status">Kupon siap dibuat.</div><article class="coupon" id="couponCard"><header><b>YAYASAN SODIKUNA</b><small>MAJELIS TA’LIM SODIKUNA</small><h1>'+title+'</h1><div class="year">TAHUN '+reportEscape(year)+'</div></header><main><p><b>NO. KUPON</b><span>'+reportEscape(couponNumber)+'</span></p><p><b>NAMA</b><span>'+reportEscape(j.nama||'')+'</span></p><p><b>SEKTOR</b><span>'+reportEscape(j.sector||'—')+'</span></p></main><footer>CARINGIN • KABUPATEN SUKABUMI</footer></article><button class="download" id="downloadCoupon">Unduh Kupon PNG</button><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\\/script></body></html>');
+      if(!w){showToast('Izinkan pop-up untuk membuka kupon','danger');return;}
+      w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>*{box-sizing:border-box}body{margin:0;padding:18px;background:#eef4fb;font-family:Arial,sans-serif;color:#12345a}.coupon{width:324px;height:204px;position:relative;overflow:hidden;border:4px solid '+color+';border-radius:12px;background:linear-gradient(135deg,#fff,#eaf4ff);margin:18px auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}header{height:87px;background:linear-gradient(110deg,#063b79,'+color+',#087ad2);color:white;padding:8px 11px;text-align:center;border-bottom:4px solid #e7c75d}header b{display:block;font-size:14px;letter-spacing:1px}header small{font-size:9px}h1{font-size:20px;margin:5px 0}main{padding:9px 14px}main p{display:grid;grid-template-columns:83px 1fr;gap:7px;align-items:center;margin:0 0 6px;font-size:10px;color:#123c69}main b{background:'+color+';color:white;padding:5px;border-radius:4px}main span{border:1px solid #8cb4d8;border-radius:4px;padding:5px;height:23px;font-size:11px;font-weight:bold;white-space:nowrap;overflow:hidden}.coupon-foot{position:absolute;left:12px;right:12px;bottom:5px;display:flex;justify-content:space-between;align-items:center;font-size:8px;color:#68829c}.coupon-foot strong{color:#17466d;background:#f4c84c;border-radius:12px;padding:3px 8px}.download{display:block;margin:14px auto;padding:12px 24px;background:#075fb5;color:#fff;border:0;border-radius:12px;font-weight:700;font-size:14px}.status{text-align:center;font-size:12px;color:#64748b}</style></head><body><div class="status" id="status">Kupon siap dibuat.</div><article class="coupon" id="couponCard"><header><b>YAYASAN SODIKUNA</b><small>MAJELIS TA’LIM SODIKUNA</small><h1>'+title+'</h1></header><main><p><b>NO. KUPON</b><span>'+reportEscape(couponNumber)+'</span></p><p><b>NAMA</b><span>'+reportEscape(j.nama||'')+'</span></p><p><b>SEKTOR</b><span>'+reportEscape(j.sector||'—')+'</span></p></main><div class="coupon-foot"><span>CARINGIN • KABUPATEN SUKABUMI</span><strong>TAHUN '+reportEscape(year)+'</strong></div></article><button class="download" id="downloadCoupon" type="button">Unduh Kupon PNG</button></body></html>');
       w.document.close();
-      const wait=()=>{
-        const btn=w.document.getElementById('downloadCoupon');
-        if(!btn)return w.setTimeout(wait,100);
-        if(!w.html2canvas){w.setTimeout(wait,150);return;}
-        btn.onclick=async()=>{
-          btn.disabled=true;btn.textContent='Menyiapkan gambar...';
-          try{
-            const card=w.document.getElementById('couponCard');
-            const canvas=await w.html2canvas(card,{scale:3,useCORS:true,backgroundColor:'#ffffff'});
-            const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-            if(!blob)throw new Error('Gambar kupon gagal dibuat');
-            const url=w.URL.createObjectURL(blob),a=w.document.createElement('a');
-            a.href=url;a.download='Kupon-'+safeName(couponNumber)+'-'+safeName(j.nama)+'.png';
-            w.document.body.appendChild(a);a.click();a.remove();
-            w.setTimeout(()=>w.URL.revokeObjectURL(url),1500);
-            btn.textContent='Kupon berhasil diunduh';
-            w.document.getElementById('status').textContent='Gambar PNG berhasil disimpan.';
-          }catch(e){
-            btn.disabled=false;btn.textContent='Unduh Kupon PNG';
-            w.document.getElementById('status').textContent='Gagal mengunduh: '+e.message;
-          }
-        };
-      };
-      wait();
+      const btn=w.document.getElementById('downloadCoupon');
+      btn.addEventListener('click',()=>{
+        btn.disabled=true;btn.textContent='Menyiapkan gambar...';
+        try{
+          const svg='<svg xmlns="http://www.w3.org/2000/svg" width="972" height="612" viewBox="0 0 324 204"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#eaf4ff"/></linearGradient><linearGradient id="head" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#063b79"/><stop offset="1" stop-color="'+color+'"/></linearGradient></defs><rect x="2" y="2" width="320" height="200" rx="10" fill="url(#bg)" stroke="'+color+'" stroke-width="4"/><path d="M4 14 Q4 4 14 4 H310 Q320 4 320 14 V87 H4Z" fill="url(#head)"/><path d="M4 85 H320" stroke="#e7c75d" stroke-width="4"/><g fill="#fff" text-anchor="middle" font-family="Arial,sans-serif"><text x="162" y="27" font-size="14" font-weight="bold" letter-spacing="1">YAYASAN SODIKUNA</text><text x="162" y="44" font-size="9">MAJELIS TA’LIM SODIKUNA</text><text x="162" y="72" font-size="20" font-weight="bold">'+esc(title)+'</text></g>'+[['NO. KUPON',couponNumber],['NAMA',j.nama||''],['SEKTOR',j.sector||'—']].map((r,i)=>'<rect x="14" y="'+(94+i*29)+'" width="83" height="23" rx="4" fill="'+color+'"/><text x="19" y="'+(109+i*29)+'" fill="#fff" font-family="Arial" font-size="10" font-weight="bold">'+esc(r[0])+'</text><rect x="104" y="'+(94+i*29)+'" width="206" height="23" rx="4" fill="none" stroke="#8cb4d8"/><text x="111" y="'+(109+i*29)+'" fill="#123c69" font-family="Arial" font-size="11" font-weight="bold">'+esc(r[1])+'</text>').join('')+'<text x="14" y="190" fill="#68829c" font-family="Arial" font-size="8">CARINGIN • KABUPATEN SUKABUMI</text><rect x="238" y="178" width="72" height="17" rx="8" fill="#f4c84c"/><text x="274" y="190" text-anchor="middle" fill="#123c69" font-family="Arial" font-size="9" font-weight="bold">TAHUN '+esc(year)+'</text></svg>';
+          const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'});
+          const url=URL.createObjectURL(blob),img=new Image();
+          img.onload=()=>{
+            try{
+              const canvas=document.createElement('canvas');canvas.width=972;canvas.height=612;
+              const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,972,612);ctx.drawImage(img,0,0,972,612);
+              canvas.toBlob(png=>{
+                URL.revokeObjectURL(url);
+                if(!png){btn.disabled=false;btn.textContent='Unduh Kupon PNG';w.document.getElementById('status').textContent='Gagal membuat file PNG.';return;}
+                const fileUrl=URL.createObjectURL(png),a=document.createElement('a');
+                a.href=fileUrl;a.download='Kupon-'+safeName(couponNumber)+'-'+safeName(j.nama)+'.png';document.body.appendChild(a);a.click();a.remove();
+                setTimeout(()=>URL.revokeObjectURL(fileUrl),2000);
+                btn.textContent='Kupon berhasil diunduh';w.document.getElementById('status').textContent='Gambar PNG berhasil disimpan.';
+              },'image/png');
+            }catch(err){URL.revokeObjectURL(url);btn.disabled=false;btn.textContent='Unduh Kupon PNG';w.document.getElementById('status').textContent='Gagal mengunduh: '+err.message;}
+          };
+          img.onerror=()=>{URL.revokeObjectURL(url);btn.disabled=false;btn.textContent='Unduh Kupon PNG';w.document.getElementById('status').textContent='Gagal menyiapkan gambar kupon.';};
+          img.src=url;
+        }catch(err){btn.disabled=false;btn.textContent='Unduh Kupon PNG';w.document.getElementById('status').textContent='Gagal mengunduh: '+err.message;}
+      });
     }
 
     // =========================================================================
