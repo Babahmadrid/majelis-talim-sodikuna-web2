@@ -1443,7 +1443,7 @@
       if(!selectedAbsenDate) selectedAbsenDate=new Date().toLocaleDateString('en-CA');
       const rows=attendanceRows.filter(x=>String(x.attendance_date||'')===String(selectedAbsenDate));
       const record={};
-      rows.forEach(x=>record[String(x.jamaah_id)]=String(x.status||'').toLowerCase()==='hadir'?'Hadir':String(x.status||'').toLowerCase()==='izin'?'Izin':String(x.status||'').toLowerCase()==='sakit'?'Sakit':String(x.status||'').toLowerCase()==='alpa'?'Tidak Hadir':'Belum');
+      rows.forEach(x=>record[String(x.jamaah_id)]=String(x.status||'').toLowerCase()==='hadir'?'Hadir':String(x.status||'').toLowerCase()==='izin'?'Izin':String(x.status||'').toLowerCase()==='sakit'?'Sakit':String(x.status||'').toLowerCase()==='alpa'?'Tidak Hadir':'Tidak Hadir');
       const total=state.jamaah.length,hadir=state.jamaah.filter(j=>record[String(j.id)]==='Hadir').length,pct=total?Math.round(hadir/total*100):0;
       const groups=SECTOR_ORDER.map(sector=>({sector,items:state.jamaah.filter(j=>(j.sector||'Tanpa sektor')===sector)})).filter(g=>g.items.length);
       const other=state.jamaah.filter(j=>!SECTOR_ORDER.includes(j.sector||'Tanpa sektor'));
@@ -1461,7 +1461,7 @@
           </div>
         </div>
         ${`<div class="space-y-3">
-            ${groups.map(g=>`<details class="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden"><summary class="list-none cursor-pointer flex items-center gap-3 p-4 bg-gradient-to-r from-blue-50 to-white"><span class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-folder"></i></span><span class="flex-1 min-w-0 font-extrabold text-sm text-[#005BB5]">${g.sector}</span><span class="text-[11px] font-bold bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full">${g.items.length} jamaah</span><i class="fa-solid fa-chevron-down text-blue-600"></i></summary><div class="p-3 space-y-2 border-t border-blue-100">${g.items.map(j=>{const st=record[String(j.id)]||'Belum';return `<div class="bg-white rounded-xl p-3 border border-blue-50 flex items-center justify-between gap-2"><div class="min-w-0"><h4 class="font-bold text-xs text-[#0f2952] truncate">${j.nama}</h4><p class="text-[10px] text-slate-400">${st==='Belum'?'Belum diabsen':st}</p></div><div class="flex gap-1 shrink-0">${['Hadir','Tidak Hadir','Izin','Sakit'].map(opt=>{const active=st===opt,cls=active?(opt==='Hadir'?'bg-emerald-600 text-white border-emerald-600':opt==='Izin'?'bg-amber-500 text-white border-amber-500':opt==='Sakit'?'bg-orange-600 text-white border-orange-600':'bg-rose-600 text-white border-rose-600'):'bg-slate-50 text-slate-500 border-slate-200';return `<button onclick="setAbsen('${j.id}','${opt}')" class="px-2 py-1.5 rounded-lg text-[10px] font-bold border ${cls}">${opt}</button>`}).join('')}</div></div>`}).join('')}</div></details>`).join('')}
+            ${groups.map(g=>`<details class="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden"><summary class="list-none cursor-pointer flex items-center gap-3 p-4 bg-gradient-to-r from-blue-50 to-white"><span class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-folder"></i></span><span class="flex-1 min-w-0 font-extrabold text-sm text-[#005BB5]">${g.sector}</span><span class="text-[11px] font-bold bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full">${g.items.length} jamaah</span><i class="fa-solid fa-chevron-down text-blue-600"></i></summary><div class="p-3 space-y-2 border-t border-blue-100">${g.items.map(j=>{const st=record[String(j.id)]||'Belum';return `<div class="bg-white rounded-xl p-3 border border-blue-50 flex items-center justify-between gap-2"><div class="min-w-0"><h4 class="font-bold text-xs text-[#0f2952] truncate">${j.nama}</h4><p class="text-[10px] text-slate-400">${st}</p></div><div class="flex gap-1 shrink-0">${['Hadir','Izin','Sakit'].map(opt=>{const active=st===opt,cls=active?(opt==='Hadir'?'bg-emerald-600 text-white border-emerald-600':opt==='Izin'?'bg-amber-500 text-white border-amber-500':opt==='Sakit'?'bg-orange-600 text-white border-orange-600':'bg-rose-600 text-white border-rose-600'):'bg-slate-50 text-slate-500 border-slate-200';return `<button onclick="setAbsen('${j.id}','${opt}')" class="px-2 py-1.5 rounded-lg text-[10px] font-bold border ${cls}">${opt}</button>`}).join('')}</div></div>`}).join('')}</div></details>`).join('')}
           </div>`}
       `;
     }
@@ -1514,10 +1514,9 @@
 
     async function setAbsen(id, st, keepScanner=false) {
       if (!state.isAdmin) { showToast('Akses petugas absensi diperlukan','danger'); return; }
-      const status=st==='Hadir'?'hadir':st==='Izin'?'izin':st==='Sakit'?'sakit':'alpa';
+      const status=st==='Hadir'?'hadir':st==='Izin'?'izin':'sakit';
       const existing=attendanceRows.find(x=>String(x.attendance_date||'')===String(selectedAbsenDate)&&String(x.jamaah_id)===String(id));
-      const result=existing?await supabaseClient.from('attendance').update({status,recorded_by:null}).eq('id',existing.id):await supabaseClient.from('attendance').insert({attendance_date:selectedAbsenDate,agenda_id:null,jamaah_id:id,status,recorded_by:null});
-      if(result.error){showToast('Gagal menyimpan absensi: '+result.error.message,'danger');return;}
+      try{await callJamaahAccess('attendance_mutate',{operation:existing?'update':'create',data:{id:existing?.id,jamaah_id:id,attendance_date:selectedAbsenDate,status}},pinSessionToken);}catch(err){showToast('Gagal menyimpan absensi: '+(err.message||'Kesalahan server'),'danger');return;}
       await refreshAllData();if(keepScanner){renderAttendanceQR(document.getElementById('mainContent'));return;}renderAbsensi(document.getElementById('mainContent'));
     }
 
