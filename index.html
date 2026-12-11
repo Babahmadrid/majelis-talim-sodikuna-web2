@@ -1197,7 +1197,7 @@
             </div>
           </div>
 
-          <div id="asmaulListContainer" class="grid grid-cols-2 gap-3">
+          <div id="asmaulListContainer" class="grid grid-cols-4 gap-2 sm:gap-3" dir="rtl">
             ${buildAsmaulCards(apiCache.asmaul)}
           </div>
         `;
@@ -1232,15 +1232,15 @@
         const arabic = ASMAUL_ARAB_HARAKAT[index] || item.arab;
         const gradient = ASMAUL_GRADIENTS[index % ASMAUL_GRADIENTS.length];
         return `
-          <div dir="rtl" class="bg-gradient-to-br ${gradient} rounded-2xl p-4 border border-white/80 text-right shadow-sm min-h-[150px] flex flex-col justify-between">
+          <div dir="rtl" class="bg-gradient-to-br ${gradient} rounded-2xl p-4 border border-white/80 text-right shadow-sm min-h-[132px] flex flex-col justify-between">
             <div class="flex items-center justify-between">
               <span class="text-[10px] font-extrabold text-slate-700 bg-white/65 px-2.5 py-1 rounded-full">#${item.urutan}</span>
-              <span class="text-[9px] font-bold text-slate-600 tracking-wide">الْأَسْمَاءُ الْحُسْنَىٰ</span>
+              
             </div>
-            <p class="font-arab text-[27px] leading-[1.9] font-bold text-slate-900 my-3 text-center" dir="rtl" lang="ar">${arabic}</p>
+            <p class="font-arab text-[22px] sm:text-[27px] leading-[1.8] font-bold text-slate-900 my-2 text-center" dir="rtl" lang="ar">${arabic}</p>
             <div class="text-center" dir="ltr">
-              <h4 class="font-bold text-xs text-slate-800">${item.latin}</h4>
-              <p class="text-[11px] text-slate-600 mt-1 leading-snug">${item.arti}</p>
+              <h4 class="font-bold text-[10px] sm:text-xs text-slate-800">${item.latin}</h4>
+              <p class="text-[9px] sm:text-[11px] text-slate-600 mt-1 leading-snug">${item.arti}</p>
             </div>
           </div>
         `;
