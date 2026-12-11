@@ -1250,66 +1250,30 @@
     // 9. MENU: DZIKIR DAN DO'A (API PUBLIK + TASBIH DIGITAL)
     // =========================================================================
     async function renderDzikirDoa(container) {
-      container.innerHTML = `
-        ${subPageHeader("Dzikir dan Do'a", "Kumpulan Do'a Harian & Tasbih Digital")}
-        <div class="bg-white rounded-3xl p-8 text-center border border-blue-100">
-          <i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700 mb-2"></i>
-          <p class="text-xs text-slate-500">Memuat bacaan dzikir & do'a...</p>
-        </div>
-      `;
-
+      container.innerHTML = `<div class="bg-white rounded-3xl p-6 text-center border border-blue-100"><i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700 mb-2"></i><p class="text-xs text-slate-500">Memuat bacaan dzikir...</p></div>`;
       try {
-        if (!apiCache.doa) {
-          const res = await fetch('https://equran.id/api/doa');
-          if (!res.ok) throw new Error('API doa tidak dapat diakses');
-          const json = await res.json();
-          apiCache.doa = (json.data || []).map(d => ({doa:d.nama||d.judul||'Doa', ayat:d.ar||'', latin:d.tr||'', artinya:d.idn||'', sumber:d.tentang||''}));
-        }
-
-        container.innerHTML = `
-          ${subPageHeader("Dzikir dan Do'a", "Tasbih Digital & Do'a Sehari-hari")}
-
-          <!-- Mini Tasbih Digital Card -->
-          <div class="bg-gradient-to-br from-[#005BB5] to-[#0077E6] rounded-3xl p-5 text-white shadow-md">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full">
-                <i class="fa-solid fa-fingerprint mr-1 text-amber-300"></i> Tasbih Digital
-              </span>
-              <button onclick="resetTasbih()" class="text-[11px] text-sky-100 hover:text-white underline">Reset</button>
-            </div>
-            <div class="flex items-center justify-between gap-4 my-2">
-              <div>
-                <p id="tasbihVal" class="text-4xl font-extrabold tabular-nums">${state.tasbihCount}</p>
-                <p class="text-[11px] text-sky-100 mt-0.5">Target: ${state.tasbihTarget}x dzikir</p>
-              </div>
-              <button onclick="tapTasbih()" class="px-5 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-[#005BB5] font-extrabold text-xs shadow-md transition">
-                <i class="fa-solid fa-hand-pointer mr-1"></i> Hitung Dzikir
-              </button>
-            </div>
+        const { data, error } = await supabaseClient.from('app_settings').select('value').eq('id', 'devotional_library').maybeSingle();
+        if (error) throw error;
+        if (!data || !data.value) throw new Error('Data bacaan tidak ditemukan di database.');
+        const library = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+        const requested = ['wirdul latif', 'dzikir pagi dan petang'];
+        const selected = requested.map(title => library.find(item => (item.title || '').toLowerCase() === title)).filter(Boolean);
+        if (!selected.length) throw new Error('Bacaan belum tersedia di database.');
+        if (!apiCache.doa) { const res = await fetch('https://equran.id/api/doa'); if (!res.ok) throw new Error('API doa tidak dapat diakses'); const json = await res.json(); apiCache.doa = (json.data || []).map(d => ({doa:d.nama||d.judul||'Doa', ayat:d.ar||'', latin:d.tr||'', artinya:d.idn||'', sumber:d.tentang||''})); }
+        container.innerHTML = `${subPageHeader("Dzikir dan Do'a", "Wirdul Latif & Dzikir Pagi Petang")}
+          <div class="space-y-4">
+            ${selected.map((item, index) => `<details class="bg-white rounded-3xl border border-blue-100 shadow-sm overflow-hidden" ${index === 0 ? 'open' : ''}>
+              <summary class="list-none cursor-pointer flex items-center gap-3 p-4 bg-gradient-to-r from-blue-50 to-sky-50">
+                <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-sky-400 text-white flex items-center justify-center text-xl"><i class="fa-solid ${index === 0 ? 'fa-book-quran' : 'fa-sun'}"></i></span>
+                <span class="flex-1 min-w-0"><span class="block text-sm font-extrabold text-[#0f2952]">${item.title}</span><span class="block text-[11px] text-slate-500 mt-1">${index === 0 ? 'Wirdul Latif' : 'Dzikir pagi dan petang'}</span></span>
+                <i class="fa-solid fa-chevron-down text-blue-600"></i>
+              </summary><div class="p-4 border-t border-blue-100"><div class="font-arab text-[21px] leading-[2.2] text-slate-900 text-right whitespace-pre-line" dir="rtl" lang="ar">${item.arabic || ''}</div></div></details>`).join('')}
           </div>
-
-          <section class="bg-white rounded-3xl border border-blue-100 shadow-sm overflow-hidden">
-            <button type="button" onclick="toggleDoaFolder()" class="w-full flex items-center gap-3 p-4 text-left hover:bg-blue-50/60 transition">
-              <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-100 to-sky-200 text-blue-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-folder-open"></i></span>
-              <span class="flex-1 min-w-0">
-                <span class="block text-sm font-extrabold text-[#0f2952]">Folder Do'a</span>
-                <span class="block text-[11px] text-slate-500 mt-0.5">${apiCache.doa.length} kumpulan do'a harian</span>
-              </span>
-              <i id="doaFolderChevron" class="fa-solid fa-chevron-down text-blue-600 transition-transform"></i>
-            </button>
-            <div id="doaFolderContent" class="hidden border-t border-blue-100 p-3 space-y-3">
-              <div class="bg-slate-50 rounded-2xl p-2 border border-blue-100">
-                <input type="text" oninput="filterDoa(this.value)" placeholder="Cari do'a (tidur, makan, orang tua, keluar rumah)..." class="w-full px-3.5 py-2 bg-white border border-blue-100 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-600">
-              </div>
-              <div id="doaListContainer" class="space-y-3">
-                ${buildDoaCards(apiCache.doa)}
-              </div>
-            </div>
-          </section>
-        `;
-      } catch (e) {
-        container.innerHTML = `${subPageHeader("Dzikir & Do'a", "Error")}<div class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-xs">Gagal memuat data do'a.</div>`;
-      }
+          <section class="bg-white rounded-3xl border border-blue-100 shadow-sm overflow-hidden mt-4">
+            <button type="button" onclick="toggleDoaFolder()" class="w-full flex items-center gap-3 p-4 text-left hover:bg-blue-50/60 transition"><span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-100 to-sky-200 text-blue-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-folder-open"></i></span><span class="flex-1 min-w-0"><span class="block text-sm font-extrabold text-[#0f2952]">Kumpulan Do'a</span><span class="block text-[11px] text-slate-500 mt-0.5">${apiCache.doa.length} kumpulan do'a harian</span></span><i id="doaFolderChevron" class="fa-solid fa-chevron-down text-blue-600 transition-transform"></i></button>
+            <div id="doaFolderContent" class="hidden border-t border-blue-100 p-3 space-y-3"><div class="bg-slate-50 rounded-2xl p-2 border border-blue-100"><input type="text" oninput="filterDoa(this.value)" placeholder="Cari do'a..." class="w-full px-3.5 py-2 bg-white border border-blue-100 rounded-xl text-xs"></div><div id="doaListContainer" class="space-y-3">${buildDoaCards(apiCache.doa)}</div></div>
+          </section>`;
+      } catch (e) { console.error('Gagal memuat koleksi dzikir:', e); container.innerHTML = `${subPageHeader("Dzikir & Do'a", "Gagal memuat bacaan")}<div class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-xs">${e.message || 'Gagal memuat data dari database.'}</div>`; }
     }
 
     function toggleDoaFolder() {
