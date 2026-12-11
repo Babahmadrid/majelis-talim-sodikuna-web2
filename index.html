@@ -1942,8 +1942,12 @@
             </select>
           </div>
           <div>
+            <label for="couponNumber" class="mb-2 block text-xs font-extrabold text-[#17466d]">2. Nomor kupon (isi manual)</label>
+            <input id="couponNumber" type="text" maxlength="30" placeholder="Contoh: SR-001" class="w-full rounded-xl border border-blue-200 bg-slate-50 px-3 py-3 text-sm font-bold text-[#17466d]">
+          </div>
+          <div>
             <div class="mb-2 flex items-center justify-between gap-2">
-              <label for="couponNames" class="text-xs font-extrabold text-[#17466d]">2. Pilih nama penerima</label>
+              <label for="couponNames" class="text-xs font-extrabold text-[#17466d]">3. Pilih nama penerima</label>
               <button type="button" id="couponSelectAll" class="text-[11px] font-bold text-blue-700">Pilih semua</button>
             </div>
             <select id="couponNames" multiple size="7" class="w-full rounded-xl border border-blue-200 bg-slate-50 px-3 py-2 text-sm leading-7">${nameOptions}</select>
@@ -1951,7 +1955,7 @@
             <p id="couponCount" class="mt-2 text-xs font-bold text-blue-800">0 penerima dipilih</p>
           </div>
           <div>
-            <label for="couponYear" class="mb-2 block text-xs font-extrabold text-[#17466d]">3. Tahun kupon</label>
+            <label for="couponYear" class="mb-2 block text-xs font-extrabold text-[#17466d]">4. Tahun kupon</label>
             <input id="couponYear" type="number" min="2000" max="2100" value="${new Date().getFullYear()}" class="w-full rounded-xl border border-blue-200 bg-slate-50 px-3 py-3 text-base font-bold text-[#17466d]">
             <p class="mt-1 text-[10px] text-slate-500">Tahun dapat diubah sebelum kupon dibuat.</p>
           </div>
@@ -1984,13 +1988,15 @@
       const namesEl=document.getElementById('couponNames');
       const selected=[...(namesEl?.selectedOptions||[])].map(o=>Number(o.value)).filter(Number.isInteger);
       const year=String(document.getElementById('couponYear')?.value||'').trim();
+      const couponNumber=String(document.getElementById('couponNumber')?.value||'').trim();
+      if(!couponNumber){showToast('Isi nomor kupon terlebih dahulu','danger');return;}
       if(!/^20[0-9]{2}$/.test(year)){showToast('Masukkan tahun yang valid','danger');return;}
       if(!selected.length){showToast('Pilih minimal satu nama penerima','danger');return;}
       const list=selected.map(i=>state.jamaah[i]).filter(j=>j&&String(j.status||'').toLowerCase()==='aktif');
       if(!list.length){showToast('Penerima yang dipilih tidak tersedia','danger');return;}
       const title=type==='sembako'?'KUPON SEMBAKO RAMADHAN':'KUPON DAGING QURBAN';
       const color=type==='sembako'?'#0759a8':'#123c69';
-      const cards=list.map(j=>'<article class="coupon"><header><b>YAYASAN SODIKUNA</b><small>MAJELIS TA’LIM SODIKUNA</small><h1>'+title+'</h1><div class="year">TAHUN '+reportEscape(year)+'</div></header><main><p><b>NAMA</b><span>'+reportEscape(j.nama||'')+'</span></p><p><b>NO. ANGGOTA</b><span>'+reportEscape(j.member_no||'—')+'</span></p><p><b>SEKTOR</b><span>'+reportEscape(j.sector||'—')+'</span></p></main><footer>CARINGIN • KABUPATEN SUKABUMI</footer></article>').join('');
+      const cards=list.map(j=>'<article class="coupon"><header><b>YAYASAN SODIKUNA</b><small>MAJELIS TA’LIM SODIKUNA</small><h1>'+title+'</h1><div class="year">TAHUN '+reportEscape(year)+'</div></header><main><p><b>NO. KUPON</b><span>'+reportEscape(couponNumber)+'</span></p><p><b>NAMA</b><span>'+reportEscape(j.nama||'')+'</span></p><p><b>SEKTOR</b><span>'+reportEscape(j.sector||'—')+'</span></p></main><footer>CARINGIN • KABUPATEN SUKABUMI</footer></article>').join('');
       const w=window.open('','_blank');if(!w){showToast('Izinkan pop-up untuk mencetak kupon','danger');return;}
       w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:85.6mm 54mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial;-webkit-print-color-adjust:exact;print-color-adjust:exact}.coupon{width:85.6mm;height:54mm;position:relative;overflow:hidden;border:1mm solid '+color+';border-radius:3mm;background:linear-gradient(135deg,#fff,#eaf4ff);page-break-after:always}header{height:23mm;background:linear-gradient(110deg,#063b79,'+color+',#087ad2);color:white;padding:2mm 3mm;text-align:center;border-bottom:1mm solid #e7c75d}header b{display:block;font-size:7pt;letter-spacing:1px}header small{font-size:4.8pt}h1{font-size:10pt;margin:1.2mm 0}.year{display:inline-block;border-radius:8mm;background:#f4c84c;color:#123c69;padding:.7mm 3mm;font-size:6pt;font-weight:bold}main{padding:2.5mm 4mm}main p{display:grid;grid-template-columns:22mm 1fr;gap:2mm;align-items:center;margin:0 0 1.7mm;font-size:6.5pt;color:#123c69}main b{background:'+color+';color:white;padding:1.3mm;border-radius:1mm}main span{border:.3mm solid #8cb4d8;border-radius:1mm;padding:1.3mm;height:5.8mm;font-size:7pt;font-weight:bold;white-space:nowrap;overflow:hidden}footer{position:absolute;bottom:1mm;right:3mm;font-size:4pt;color:#68829c}@media screen{body{background:#eaf2fa;padding:8px}.coupon{margin:0 auto 8px;box-shadow:0 2px 10px #0002}}</style></head><body>'+cards+'<script>window.onload=()=>setTimeout(()=>window.print(),400);<\\/script></body></html>');w.document.close();
     }
