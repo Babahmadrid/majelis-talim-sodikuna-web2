@@ -1581,13 +1581,13 @@
       e.preventDefault(); if(!['super_admin','ketua','bendahara'].includes(currentProfile?.role)) return showToast('Akses bendahara/ketua diperlukan','danger');
       const {error}=await supabaseClient.from('finance').insert({transaction_date:new Date().toISOString().slice(0,10),description:document.getElementById('lpKet').value.trim(),type:document.getElementById('lpJenis').value==='Masuk'?'masuk':'keluar',amount:Number(document.getElementById('lpNominal').value),created_by:currentUser.id});
       if(error){showToast('Gagal menyimpan transaksi: '+error.message,'danger');return;}
-      await refreshAllData(); showToast('Transaksi tersimpan di Supabase'); renderLaporan(document.getElementById('mainContent'));
+      await refreshAllData(); showToast('Transaksi tersimpan di Supabase'); renderLaporanKas(document.getElementById('mainContent'));
     }
     async function deleteLaporan(id) {
       if(!['super_admin','ketua','bendahara'].includes(currentProfile?.role)||!confirm('Hapus transaksi ini?')) return;
       const {error}=await supabaseClient.from('finance').delete().eq('id',id);
       if(error){showToast('Gagal menghapus: '+error.message,'danger');return;}
-      await refreshAllData(); renderLaporan(document.getElementById('mainContent'));
+      await refreshAllData(); renderLaporanKas(document.getElementById('mainContent'));
     }
 
     // =========================================================================
