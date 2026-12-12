@@ -2320,5 +2320,30 @@
       if (!supabaseClientAvailable) showToast('Mode tampilan aktif. Sambungan Supabase belum tersedia; menu tetap dapat dibuka.', 'danger');
     });
   </script>
+  <script>
+    // PWA boot: jalankan di dokumen utama (bukan di HTML cetak/preview).
+    (function () {
+      var splash = document.getElementById('appSplash');
+      function releaseSplash() {
+        if (splash) splash.classList.add('is-hidden');
+      }
+      // Jangan biarkan splash menutupi aplikasi jika event load atau API tertahan.
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+          window.setTimeout(releaseSplash, 1100);
+        }, { once: true });
+      } else {
+        window.setTimeout(releaseSplash, 1100);
+      }
+      window.setTimeout(releaseSplash, 4500);
+
+      if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./service-worker.js')
+            .catch(function (error) { console.warn('PWA offline belum aktif:', error); });
+        }, { once: true });
+      }
+    })();
+  </script>
 </body>
 </html>
