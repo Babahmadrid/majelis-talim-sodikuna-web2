@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sodikuna-pwa-v3';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './logo-yayasan-sodikuna.png'];
+const CACHE_NAME = 'sodikuna-pwa-v4';
+const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './logo-yayasan-sodikuna.png', './pwa-icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
