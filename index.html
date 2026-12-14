@@ -885,7 +885,32 @@
             ${latestAnnouncement.isi}
           </p>
         </section>
+
+        <!-- 4. ARTIKEL TERBARU -->
+        <section id="dashboardLatestArticle" class="bg-white rounded-3xl p-4 shadow-xs border border-blue-100 mt-3">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-extrabold text-[#005BB5]"><i class="fa-regular fa-newspaper mr-1.5"></i>Artikel Terbaru</span>
+            <span class="text-[10px] font-bold text-slate-400">Pustaka Islami</span>
+          </div>
+          <p class="text-xs text-slate-400">Memuat artikel…</p>
+        </section>
       `;
+
+      // Ambil artikel terbit untuk ditampilkan di bawah pengumuman.
+      (async () => {
+        const articleHost=document.getElementById('dashboardLatestArticle');
+        if(!articleHost) return;
+        try {
+          const result=await callArticles('public_list');
+          const latest=Array.isArray(result.articles)?result.articles[0]:null;
+          if(!articleHost.isConnected) return;
+          articleHost.innerHTML=latest
+            ? '<div class="flex items-center justify-between gap-2 mb-2"><span class="text-xs font-extrabold text-[#005BB5]"><i class="fa-regular fa-newspaper mr-1.5"></i>Artikel Terbaru</span><span class="text-[10px] text-slate-400">'+articleEscape(latest.category||'Dakwah')+'</span></div><h3 class="text-sm font-extrabold leading-snug text-[#064b91]">'+articleEscape(latest.title||'')+'</h3><p class="mt-2 text-xs text-slate-500 leading-relaxed line-clamp-2">'+articleEscape(latest.excerpt||'')+'</p><button type="button" onclick="navigateTo(\'artikel\')" class="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-700">Baca selengkapnya <i class="fa-solid fa-arrow-right text-[10px]"></i></button>'
+            : '<div class="flex items-center justify-between"><span class="text-xs font-extrabold text-[#005BB5]"><i class="fa-regular fa-newspaper mr-1.5"></i>Artikel Terbaru</span><span class="text-[10px] text-slate-400">Pustaka Islami</span></div><p class="mt-2 text-xs text-slate-500">Belum ada artikel yang diterbitkan.</p>';
+        } catch(error) {
+          if(articleHost.isConnected) articleHost.innerHTML='<span class="text-xs font-extrabold text-[#005BB5]">Artikel Terbaru</span><p class="mt-2 text-xs text-slate-500">Artikel belum dapat dimuat saat ini.</p>';
+        }
+      })();
 
       // Fetch Jadwal Sholat Kab. Sukabumi (ID 1221) untuk Hero Card
       document.querySelectorAll('.dashboard-menu-row').forEach(row => { row.scrollLeft = 0; });
