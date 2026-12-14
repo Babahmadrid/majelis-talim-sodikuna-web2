@@ -1103,43 +1103,48 @@
           : 'Adzan otomatis belum diaktifkan';
       }
     }
-    async function togglePrayerAdhan() {
+    function togglePrayerAdhan() {
+      const audio = getPrayerAdhanAudio();
       if (prayerAdhanEnabled && prayerAdhanUnlocked) {
         prayerAdhanEnabled = false;
         prayerAdhanUnlocked = false;
         try { localStorage.setItem('sodikuna_adhan_enabled','0'); } catch (_) {}
-        const audio = getPrayerAdhanAudio();
         audio.pause();
         updatePrayerAdhanControl();
         showToast('Adzan otomatis dimatikan','success');
         return;
       }
 
+      // Panggil play() langsung dalam event klik, tanpa await/fetch sebelumnya.
+      // Ini penting agar Chrome Android mengenali interaksi pengguna.
+      audio.muted = true;
+      audio.playsInline = true;
+      audio.currentTime = 0;
+      let playAttempt;
       try {
-        // Buka izin autoplay pada ELEMEN AUDIO ADZAN yang sama.
-        // Audio senyap di elemen terpisah tidak membuka izin untuk elemen adzan.
-        const audio = getPrayerAdhanAudio();
-        audio.muted = true;
-        audio.playsInline = true;
-        audio.currentTime = 0;
-        await audio.play();
+        playAttempt = audio.play();
+      } catch (error) {
+        handlePrayerAdhanUnlockError(error);
+        return;
+      }
+      Promise.resolve(playAttempt).then(() => {
         audio.pause();
         audio.currentTime = 0;
         audio.muted = false;
-
         prayerAdhanUnlocked = true;
         prayerAdhanEnabled = true;
         window.__sodikunaAdhanAttemptKey = null;
         try { localStorage.setItem('sodikuna_adhan_enabled','1'); } catch (_) {}
         updatePrayerAdhanControl();
-        showToast('Adzan otomatis aktif untuk Subuh, Dzuhur, Ashar, Maghrib, dan Isya','success');
+        showToast('Izin suara berhasil. Adzan otomatis diaktifkan.','success');
         loadPrayerAdhanAudio();
-      } catch (error) {
-        prayerAdhanUnlocked = false;
-        console.warn('Izin suara adzan belum berhasil dibuka:', error);
-        showToast('Browser belum mengizinkan suara. Ketuk tombol Aktifkan Adzan sekali lagi.','warning');
-        updatePrayerAdhanControl();
-      }
+      }).catch(handlePrayerAdhanUnlockError);
+    }
+    function handlePrayerAdhanUnlockError(error) {
+      prayerAdhanUnlocked = false;
+      console.warn('Izin suara adzan belum berhasil dibuka:', error);
+      showToast('Suara belum diizinkan. Periksa izin suara situs di Chrome, lalu tekan tombol ini lagi.','warning');
+      updatePrayerAdhanControl();
     }
     window.togglePrayerAdhan = togglePrayerAdhan;
 
