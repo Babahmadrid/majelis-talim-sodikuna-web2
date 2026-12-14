@@ -89,14 +89,22 @@
     .hero-right-stripes span:nth-child(3) { flex: 1; background-color: #10b981; }
     .hero-right-stripes span:nth-child(4) { flex: 1; background-color: #38bdf8; }
 
-    /* Header tetap menempel di bagian atas layar saat halaman digulir. */
+    /* Header fixed agar tetap terlihat pada semua jenis scroll browser/PWA. */
     .app-shell > header {
-      position: -webkit-sticky !important;
-      position: sticky !important;
+      position: fixed !important;
       top: 0 !important;
-      z-index: 100 !important;
+      left: 50% !important;
+      transform: translateX(-50%);
+      width: 100% !important;
+      max-width: 448px !important;
+      z-index: 1000 !important;
       flex-shrink: 0;
-      align-self: stretch;
+    }
+    @media (min-width:600px) and (max-width:1023px) {
+      .app-shell > header { max-width:100% !important; }
+    }
+    @media (min-width:1024px) {
+      .app-shell > header { max-width:1180px !important; }
     }
     html, body { width:100%; max-width:100%; overflow-x:hidden; }
     body { margin:0; }
@@ -2560,6 +2568,26 @@
       // menghapus status login PIN yang baru dipulihkan.
       if (!supabaseClientAvailable) showToast('Mode tampilan aktif. Sambungan Supabase belum tersedia; menu tetap dapat dibuka.', 'danger');
     });
+  </script>
+  <script>
+    // Sisakan ruang sesuai tinggi header fixed agar konten tidak tertutup.
+    (function () {
+      function fitFixedHeader() {
+        var shell=document.querySelector('.app-shell');
+        var header=shell && shell.querySelector(':scope > header');
+        if(!shell || !header) return;
+        shell.style.paddingTop=header.getBoundingClientRect().height+'px';
+      }
+      if(document.readyState==='loading') {
+        document.addEventListener('DOMContentLoaded',fitFixedHeader,{once:true});
+      } else fitFixedHeader();
+      window.addEventListener('load',fitFixedHeader);
+      window.addEventListener('resize',fitFixedHeader);
+      if('ResizeObserver' in window) {
+        var header=document.querySelector('.app-shell > header');
+        if(header) new ResizeObserver(fitFixedHeader).observe(header);
+      }
+    })();
   </script>
   <script>
     // PWA boot: jalankan di dokumen utama (bukan di HTML cetak/preview).
