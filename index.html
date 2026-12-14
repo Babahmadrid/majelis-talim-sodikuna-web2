@@ -1114,14 +1114,18 @@
         showToast('Adzan otomatis dimatikan','success');
         return;
       }
-      const audio = getPrayerAdhanAudio();
+
       try {
-        // Putar dalam keadaan mute sesaat untuk meminta izin audio dari sentuhan pengguna.
-        audio.muted = true;
-        await audio.play();
-        audio.pause();
-        try { audio.currentTime = 0; } catch (_) {}
-        audio.muted = false;
+        // Buka izin autoplay dari sentuhan pengguna memakai audio senyap lokal.
+        // Jangan memakai URL audio jaringan yang mungkin belum selesai dimuat.
+        const silentAudio = new Audio('data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA');
+        silentAudio.preload = 'auto';
+        silentAudio.playsInline = true;
+        silentAudio.muted = true;
+        await silentAudio.play();
+        silentAudio.pause();
+        silentAudio.src = '';
+
         prayerAdhanUnlocked = true;
         prayerAdhanEnabled = true;
         window.__sodikunaAdhanAttemptKey = null;
@@ -1130,9 +1134,9 @@
         showToast('Adzan otomatis aktif untuk Subuh, Dzuhur, Ashar, Maghrib, dan Isya','success');
         loadPrayerAdhanAudio();
       } catch (error) {
-        audio.muted = false;
         prayerAdhanUnlocked = false;
-        showToast('Izinkan suara melalui tombol ini agar adzan dapat diputar.','warning');
+        console.warn('Izin suara adzan belum berhasil dibuka:', error);
+        showToast('Browser belum mengizinkan suara. Ketuk tombol Aktifkan Adzan sekali lagi.','warning');
         updatePrayerAdhanControl();
       }
     }
