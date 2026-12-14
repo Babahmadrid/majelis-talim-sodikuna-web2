@@ -2309,7 +2309,7 @@
 
     function downloadAgendaAttendancePDF() {
       const date=document.getElementById('reportDate')?.value||selectedReportDate;
-      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date||'')))return showToast('Silakan pilih tanggal kalender.','danger');
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date||'')))return showToast('Silakan pilih tanggal kalender.','danger');
       const rows=attendanceRows.filter(r=>String(r.attendance_date||'')===String(date));
       const sectors=SECTOR_ORDER.map(sector=>({sector,members:state.jamaah.filter(j=>j.sector===sector)})).filter(g=>g.members.length);
       const other=state.jamaah.filter(j=>!SECTOR_ORDER.includes(j.sector));
