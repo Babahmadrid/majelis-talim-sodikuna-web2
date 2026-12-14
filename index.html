@@ -1208,7 +1208,7 @@
         '<div class="flex flex-wrap items-center gap-2 mb-2"><span class="rounded-full bg-blue-50 px-2.5 py-1 text-[9px] font-extrabold text-blue-700">'+articleEscape(article.category||'Dakwah')+'</span>'+
         (admin?'<span class="rounded-full bg-amber-50 px-2.5 py-1 text-[9px] font-bold text-amber-700">'+articleStatusLabel(article.status)+'</span>':'')+'</div>'+
         '<h3 class="text-sm font-extrabold leading-snug text-[#064b91]">'+articleEscape(article.title)+'</h3>'+
-        '<p class="mt-2 text-xs leading-relaxed text-slate-600">'+articleEscape(article.excerpt||'')+'</p>'+
+        '<p class="mt-2 text-xs leading-relaxed text-slate-600 text-justify whitespace-pre-wrap">'+articleEscape(article.excerpt||'')+'</p>'+
         '<div class="mt-3 flex items-center justify-between gap-2"><span class="text-[10px] text-slate-400">'+articleEscape(article.author||article.source_name||'Majelis Ta’lim Sodikuna')+'</span>'+source+'</div>'+adminActions+'</div></article>';
     }
     function renderArticleEditor(article={}) {
@@ -1216,25 +1216,52 @@
       const categoryOptions=categories.map(c=>'<option '+(article.category===c?'selected':'')+'>'+c+'</option>').join('');
       const host=document.getElementById('articleEditor');
       if(!host)return;
-      host.innerHTML='<form id="articleForm" class="rounded-3xl border border-blue-100 bg-white p-4 space-y-3">'+
+      host.innerHTML='<form id="articleForm" class="rounded-3xl border border-blue-100 bg-white p-4 space-y-3" novalidate>'+
         '<div class="flex items-center justify-between"><h3 class="font-extrabold text-sm text-[#064b91]">'+(article.id?'Edit artikel':'Tulis artikel baru')+'</h3><button type="button" onclick="closeArticleEditor()" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>'+
         '<input type="hidden" id="articleId" value="'+articleEscape(article.id||'')+'">'+
-        '<label class="block text-[11px] font-bold text-slate-600">Judul<input id="articleTitle" required maxlength="180" value="'+articleEscape(article.title||'')+'" class="mt-1 w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-xs"></label>'+
+        '<label class="block text-[11px] font-bold text-slate-600">Judul<input id="articleTitle" required value="'+articleEscape(article.title||'')+'" class="mt-1 w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-xs"></label>'+
         '<label class="block text-[11px] font-bold text-slate-600">Kategori<select id="articleCategory" class="mt-1 w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-xs">'+categoryOptions+'</select></label>'+
-        '<label class="block text-[11px] font-bold text-slate-600">Ringkasan / isi singkat<textarea id="articleExcerpt" required rows="4" maxlength="3000" class="mt-1 w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-xs">'+articleEscape(article.excerpt||'')+'</textarea></label>'+
-        '<label class="block text-[11px] font-bold text-slate-600">URL gambar<input id="articleImage" type="url" value="'+articleEscape(article.image_url||'')+'" placeholder="https://" class="mt-1 w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-xs"></label>'+
+        '<label class="block text-[11px] font-bold text-slate-600">Ringkasan / isi artikel<textarea id="articleExcerpt" required rows="8" class="mt-1 w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-xs">'+articleEscape(article.excerpt||'')+'</textarea></label>'+
+        '<div><label class="block text-[11px] font-bold text-slate-600">Gambar artikel dari galeri perangkat<input id="articleImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="mt-1 w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-xs"></label><p class="mt-1 text-[10px] text-slate-500">JPG, PNG, WEBP, atau GIF • Maksimal 10 MB. Gambar akan disimpan ke Supabase Storage.</p>'+(article.image_url?'<img src="'+articleEscape(article.image_url)+'" alt="Gambar artikel saat ini" class="mt-2 h-28 w-auto max-w-full rounded-xl object-cover">':'')+'</div>'+
         '<label class="block text-[11px] font-bold text-slate-600">Penulis / sumber<input id="articleAuthor" value="'+articleEscape(article.author||article.source_name||'')+'" class="mt-1 w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-xs"></label>'+
         '<label class="block text-[11px] font-bold text-slate-600">Tautan sumber (opsional)<input id="articleSource" type="url" value="'+articleEscape(article.source_url||'')+'" placeholder="https://" class="mt-1 w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-xs"></label>'+
-        '<label class="block text-[11px] font-bold text-slate-600">Status<select id="articleStatus" class="mt-1 w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-xs"><option value="pending" '+(article.status!=='published'?'selected':'')+'>Draf / menunggu</option><option value="published" '+(article.status==='published'?'selected':'')+'>Terbitkan</option><option value="rejected" '+(article.status==='rejected'?'selected':'')+'>Ditolak</option></select></label>'+
-        '<button type="submit" class="w-full rounded-xl bg-[#0077E6] py-3 text-xs font-extrabold text-white"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan artikel</button></form>';
+        '<label class="block text-[11px] font-bold text-slate-600">Status<select id="articleStatus" onchange="updateArticleSubmitLabel()" class="mt-1 w-full rounded-xl border border-blue-100 bg-slate-50 px-3 py-3 text-xs"><option value="pending" '+(article.status!=='published'?'selected':'')+'>Draf / menunggu</option><option value="published" '+(article.status==='published'?'selected':'')+'>Terbitkan</option><option value="rejected" '+(article.status==='rejected'?'selected':'')+'>Ditolak</option></select></label>'+
+        '<button id="articleSubmitBtn" type="submit" class="w-full rounded-xl bg-[#0077E6] py-3 text-xs font-extrabold text-white"><i class="fa-solid fa-floppy-disk mr-1"></i>'+(article.status==='published'?'Terbitkan':'Simpan artikel')+'</button></form>';
       document.getElementById('articleForm').addEventListener('submit',saveIslamicArticle);
       host.scrollIntoView({behavior:'smooth',block:'center'});
     }
     function closeArticleEditor(){const host=document.getElementById('articleEditor');if(host)host.innerHTML='';}
+    function updateArticleSubmitLabel(){
+      const btn=document.getElementById('articleSubmitBtn'),status=document.getElementById('articleStatus')?.value;
+      if(btn&&!btn.disabled)btn.innerHTML=status==='published'?'<i class="fa-solid fa-paper-plane mr-1"></i>Terbitkan':'<i class="fa-solid fa-floppy-disk mr-1"></i>Simpan artikel';
+    }
+    async function uploadArticleImage(file){
+      if(!file)return null;
+      const allowed=['image/jpeg','image/png','image/webp','image/gif'];
+      if(!allowed.includes(file.type))throw new Error('Format gambar harus JPG, PNG, WEBP, atau GIF.');
+      if(file.size>10*1024*1024)throw new Error('Ukuran gambar maksimal 10 MB.');
+      const form=new FormData();form.append('file',file);
+      const headers={'apikey':SUPABASE_ANON_KEY,'x-jamaah-token':pinSessionToken||'','x-jamaah-action':'article_image_upload'};
+      const response=await fetch(ACCESS_FUNCTION_URL,{method:'POST',headers,body:form});
+      const result=await response.json().catch(()=>({error:'Respons unggah gambar tidak valid'}));
+      if(!response.ok||result.error)throw new Error(result.error||'Gagal mengunggah gambar.');
+      return result.url;
+    }
     async function saveIslamicArticle(event) {
       event.preventDefault();
-      const payload={id:document.getElementById('articleId').value||undefined,title:document.getElementById('articleTitle').value.trim(),category:document.getElementById('articleCategory').value,excerpt:document.getElementById('articleExcerpt').value.trim(),image_url:document.getElementById('articleImage').value.trim()||null,author:document.getElementById('articleAuthor').value.trim()||'Pengurus Majelis',source_url:document.getElementById('articleSource').value.trim()||null,status:document.getElementById('articleStatus').value,origin:'manual'};
-      try{await callArticles('save',{article:payload});showToast('Artikel berhasil disimpan','success');await loadIslamicArticles();}catch(error){showToast(error.message||'Gagal menyimpan artikel','danger');}
+      const titleEl=document.getElementById('articleTitle'),title=titleEl.value.trim();
+      if(!title){showToast('Judul artikel wajib diisi.','danger');titleEl.focus();return;}
+      const btn=document.getElementById('articleSubmitBtn'),status=document.getElementById('articleStatus').value;
+      if(btn){btn.disabled=true;btn.innerHTML=status==='published'?'<i class="fa-solid fa-spinner fa-spin mr-1"></i>Menerbitkan…':'<i class="fa-solid fa-spinner fa-spin mr-1"></i>Menyimpan…';}
+      try{
+        const file=document.getElementById('articleImageFile')?.files?.[0];
+        const uploadedUrl=file?await uploadArticleImage(file):null;
+        const payload={id:document.getElementById('articleId').value||undefined,title,category:document.getElementById('articleCategory').value,excerpt:document.getElementById('articleExcerpt').value, image_url:uploadedUrl||articleCache.find(a=>a.id===document.getElementById('articleId').value)?.image_url||null,author:document.getElementById('articleAuthor').value.trim()||'Pengurus Majelis',source_url:document.getElementById('articleSource').value.trim()||null,status,origin:'manual'};
+        await callArticles('save',{article:payload});
+        showToast(status==='published'?'Artikel berhasil diterbitkan':'Artikel berhasil disimpan','success');
+        await loadIslamicArticles();
+        closeArticleEditor();
+      }catch(error){showToast(error.message||'Gagal menyimpan artikel','danger');if(btn){btn.disabled=false;updateArticleSubmitLabel();}}
     }
     async function editIslamicArticle(id){const a=articleCache.find(x=>x.id===id);if(a)renderArticleEditor(a);}
     async function setIslamicArticleStatus(id,status){try{const a=articleCache.find(x=>x.id===id);await callArticles('save',{article:{...a,status}});showToast('Status artikel diperbarui','success');await loadIslamicArticles();}catch(error){showToast(error.message,'danger');}}
@@ -2128,11 +2155,7 @@
     }
 
     function renderLaporan(container) {
-      if (!currentUser || !['super_admin','ketua','bendahara'].includes(currentProfile?.role)) {
-        container.innerHTML = subPageHeader('Laporan dan Arsip','Unduh laporan resmi Majelis')+
-          '<div class="rounded-3xl bg-white p-5 text-center border border-blue-100"><i class="fa-solid fa-lock text-3xl text-blue-600"></i><p class="font-bold text-sm text-[#17466d] mt-3">Akses Pengurus Diperlukan</p><p class="text-xs text-slate-500 mt-1">Silakan masuk sebagai Pengurus untuk membuka laporan dan arsip.</p><button onclick="openRoleModal()" class="mt-4 rounded-xl bg-blue-700 text-white px-5 py-2.5 text-xs font-bold">Masuk Pengurus</button></div>';
-        return;
-      }
+      // Laporan dan arsip dapat dilihat publik; aksi pengelolaan tetap dibatasi pada halaman kas.
       const years=[...new Set([new Date().getFullYear(),...state.agenda.map(a=>Number(String(a.event_date||'').slice(0,4))).filter(Boolean)])].sort((a,b)=>b-a);
       const agendas=[...state.agenda].filter(a=>a.event_date).sort((a,b)=>String(b.event_date).localeCompare(String(a.event_date)));
       if(!selectedReportAgendaId&&agendas.length) selectedReportAgendaId=String(agendas[0].id);
@@ -2149,7 +2172,7 @@
         reportCard('fa-calendar-days','1. Rekap absensi satu tahun','Rekap per sektor, nama jamaah, dan jumlah kehadiran Januari–Desember.','downloadAnnualAttendancePDF()',extraYear)+
         reportCard('fa-clipboard-check','2. Rekap absensi per tanggal pengajian','Pilih agenda, lalu unduh daftar hadir seluruh sektor.','downloadAgendaAttendancePDF()',extraAgenda)+
         reportCard('fa-users','3. Data jamaah','Daftar nomor anggota, nama, status, dan pengelompokan per sektor.','downloadJamaahPDF()')+
-        reportCard('fa-wallet','4. Laporan keuangan','Rincian pemasukan, pengeluaran, saldo akhir, dan total transaksi.','downloadFinancePDF()','<p class="text-[11px] text-slate-500 mt-2">Saldo saat ini: <strong class="text-[#087c65]">Rp '+(masuk-keluar).toLocaleString('id-ID')+'</strong></p><button onclick="navigateTo(&quot;kas&quot;)" class="mt-2 text-[11px] font-bold text-blue-700 underline">Kelola transaksi kas</button>')+
+        reportCard('fa-wallet','4. Laporan keuangan','Rincian pemasukan, pengeluaran, saldo akhir, dan total transaksi.','downloadFinancePDF()','<p class="text-[11px] text-slate-500 mt-2">Saldo saat ini: <strong class="text-[#087c65]">Rp '+(masuk-keluar).toLocaleString('id-ID')+'</strong></p><button onclick="navigateTo(&quot;kas&quot;)" class="mt-2 text-[11px] font-bold text-blue-700 underline">'+(currentUser && ['super_admin','ketua','bendahara'].includes(currentProfile?.role)?'Kelola transaksi kas':'Lihat rincian keuangan')+'</button>')+
         '<p class="px-1 pt-1 text-[11px] leading-relaxed text-slate-500">Setelah jendela cetak terbuka, pilih “Simpan sebagai PDF” pada perangkat HP atau komputer.</p></section>';
     }
 
@@ -2240,7 +2263,7 @@
       const masuk=state.laporan.filter(l=>l.jenis==='Masuk').reduce((a,b)=>a+Number(b.nominal),0),keluar=state.laporan.filter(l=>l.jenis==='Keluar').reduce((a,b)=>a+Number(b.nominal),0),fmt=n=>'Rp '+Number(n).toLocaleString('id-ID');
       container.innerHTML=subPageHeader('Laporan Kas Majelis','Transparansi Infaq & Pengeluaran')+
         '<div class="bg-gradient-to-br from-[#005BB5] via-[#0077E6] to-[#2693FF] rounded-3xl p-5 text-white shadow-md"><p class="text-xs text-sky-100">Saldo Kas Saat Ini</p><p class="text-2xl font-extrabold mt-0.5">'+fmt(masuk-keluar)+'</p><div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/20 text-xs"><div><p class="text-sky-100">Total Pemasukan</p><p class="font-extrabold text-emerald-300">+'+fmt(masuk)+'</p></div><div><p class="text-sky-100">Total Pengeluaran</p><p class="font-extrabold text-amber-300">-'+fmt(keluar)+'</p></div></div></div>'+
-        '<div class="bg-white rounded-3xl p-4 border border-blue-100"><h3 class="font-extrabold text-xs mb-2.5">Catat Transaksi Kas</h3><form onsubmit="addLaporan(event)" class="space-y-2.5"><input id="lpKet" type="text" required placeholder="Keterangan" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><div class="grid grid-cols-2 gap-2"><select id="lpJenis" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><option value="Masuk">Pemasukan (+)</option><option value="Keluar">Pengeluaran (-)</option></select><input id="lpNominal" type="number" min="100" required placeholder="Nominal (Rp)" class="px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"></div><button class="w-full bg-blue-700 text-white font-bold text-xs rounded-xl py-2.5">Simpan Transaksi</button></form></div>'+
+        (currentUser && ['super_admin','ketua','bendahara'].includes(currentProfile?.role) ? '<div class="bg-white rounded-3xl p-4 border border-blue-100"><h3 class="font-extrabold text-xs mb-2.5">Catat Transaksi Kas</h3><form onsubmit="addLaporan(event)" class="space-y-2.5"><input id="lpKet" type="text" required placeholder="Keterangan" class="w-full px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><div class="grid grid-cols-2 gap-2"><select id="lpJenis" class="px-3 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"><option value="Masuk">Pemasukan (+)</option><option value="Keluar">Pengeluaran (-)</option></select><input id="lpNominal" type="number" min="100" required placeholder="Nominal (Rp)" class="px-3.5 py-2 bg-slate-50 border border-blue-100 rounded-xl text-xs"></div><button class="w-full bg-blue-700 text-white font-bold text-xs rounded-xl py-2.5">Simpan Transaksi</button></form></div>' : '<p class="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800">Mode publik: hanya dapat melihat saldo dan rincian keuangan. Pengelolaan transaksi khusus Pengurus.</p>')+
         '<div class="bg-white rounded-3xl border border-blue-100 divide-y divide-slate-100 overflow-hidden">'+state.laporan.map(l=>'<div class="p-4 flex items-center justify-between"><div><p class="font-bold text-xs">'+reportEscape(l.keterangan)+'</p><p class="text-[11px] text-slate-400">'+reportEscape(l.tanggal)+'</p></div><strong class="text-xs">'+(l.jenis==='Masuk'?'+':'-')+fmt(l.nominal)+'</strong></div>').join('')+'</div>';
     }
     async function addLaporan(e) {
