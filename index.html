@@ -1720,7 +1720,7 @@
       return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     }
     function jamaahCardStyles() {
-      return \`
+      return `
         *{box-sizing:border-box}
         body{margin:0;background:#eef6ff;font-family:Arial,Helvetica,sans-serif;color:#071e59}
         .member-card{position:relative;width:390px;height:620px;overflow:hidden;margin:0 auto;background:radial-gradient(ellipse at 50% 45%,#fff 0%,#f4fcff 54%,#d9f1ff 100%);border:10px solid #0862bd;border-radius:34px;padding:12px}
@@ -1744,21 +1744,21 @@
         .id-pill{position:relative;margin:-2px auto 0;width:145px;padding:7px 8px;border-radius:30px;background:linear-gradient(90deg,#0878d9,#0053b4);color:white;text-align:center;font-size:22px;font-weight:900;border:2px solid #fff}
         .bottom-wave{position:absolute;left:0;right:0;bottom:0;height:35px;background:linear-gradient(170deg,transparent 0 22%,#f6c52c 23% 37%,#fff 38% 45%,#0784dc 46% 68%,#0054b7 69%);opacity:.95}
         @media print{body{background:#fff}.member-card{margin:0}}
-      \`;
+      `;
     }
     function jamaahCardMarkup(j, qrUrl, logoUrl) {
       const no=escapeCardText(j.member_no||'-');
-      return \`<div class="member-card"><div class="inner"><div class="pattern"></div><div class="mosque"></div>
-        <div class="brand"><img src="\${logoUrl}" alt="Logo Yayasan Sodikuna"><div class="brand-name">Majelis Ta’lim Sodikuna</div></div>
+      return `<div class="member-card"><div class="inner"><div class="pattern"></div><div class="mosque"></div>
+        <div class="brand"><img src="${logoUrl}" alt="Logo Yayasan Sodikuna"><div class="brand-name">Majelis Ta’lim Sodikuna</div></div>
         <div class="ribbon">Kartu Anggota Jamaah</div>
         <div class="details">
-          <div class="detail"><span class="ico">●</span><span class="label">Nama</span><span class="colon">:</span><span class="value">\${escapeCardText(j.nama)}</span></div>
-          <div class="detail"><span class="ico">▣</span><span class="label">No. Anggota</span><span class="colon">:</span><span class="value">\${no}</span></div>
-          <div class="detail"><span class="ico">♟</span><span class="label">Sektor</span><span class="colon">:</span><span class="value">\${escapeCardText(j.sector||'-')}</span></div>
+          <div class="detail"><span class="ico">●</span><span class="label">Nama</span><span class="colon">:</span><span class="value">${escapeCardText(j.nama)}</span></div>
+          <div class="detail"><span class="ico">▣</span><span class="label">No. Anggota</span><span class="colon">:</span><span class="value">${no}</span></div>
+          <div class="detail"><span class="ico">♟</span><span class="label">Sektor</span><span class="colon">:</span><span class="value">${escapeCardText(j.sector||'-')}</span></div>
         </div>
-        <div class="qr-area"><img crossorigin="anonymous" src="\${qrUrl}" alt="QR anggota"></div>
-        <div class="id-pill">ID: \${no}</div><div class="bottom-wave"></div>
-      </div></div>\`;
+        <div class="qr-area"><img crossorigin="anonymous" src="${qrUrl}" alt="QR anggota"></div>
+        <div class="id-pill">ID: ${no}</div><div class="bottom-wave"></div>
+      </div></div>`;
     }
     function jamaahQrUrl(j) {
       return 'https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=10&data='+encodeURIComponent(JSON.stringify({id:j.id}));
