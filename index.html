@@ -2291,15 +2291,19 @@
         group.members.forEach((j,i)=>{
           const own=rows.filter(r=>String(r.jamaah_id)===String(j.id));
           const cells=dates.map(d=>{
-            const present=own.some(r=>String(r.attendance_date)===d&&String(r.status||'').toLowerCase()==='hadir');
-            return present?'<td class="center status-hadir">Hadir</td>':'<td class="center">-</td>';
+            const record=own.find(r=>String(r.attendance_date)===d);
+            const status=String(record?.status||'').trim().toLowerCase();
+            if(status==='hadir')return '<td class="center status-hadir">Hadir</td>';
+            if(status==='izin')return '<td class="center">Izin</td>';
+            if(status==='sakit')return '<td class="center">Sakit</td>';
+            return '<td class="center">-</td>';
           }).join('');
-          const total=own.filter(r=>String(r.status||'').toLowerCase()==='hadir').length;
+          const total=own.filter(r=>String(r.status||'').trim().toLowerCase()==='hadir').length;
           body+='<tr><td class="center">'+String(i+1).padStart(2,'0')+'</td><td>'+reportEscape(j.nama)+'</td>'+cells+'<td class="center"><b>'+total+'</b></td></tr>';
         });
         body+='</tbody></table>';
       }
-      body+='<p class="report-note">Keterangan: Hadir = tercatat hadir pada tanggal tersebut; tanda (-) = tidak ada catatan hadir. Data diambil berdasarkan tanggal absensi, tanpa membatasi tahun.</p>';
+      body+='<p class="report-note">Keterangan: Hadir, Izin, dan Sakit ditampilkan sesuai catatan absensi. Tanda (-) = tidak ada catatan absensi. Total hanya menghitung status Hadir.</p>';
       openReportPrint('Rekap Absensi '+from+' sampai '+to,body,true);
     }
 
@@ -2317,13 +2321,14 @@
         body+=reportSectorHeading(group.sector,group.members.length)+'<table><thead><tr><th class="center" style="width:16%">NO. ANGGOTA</th><th>NAMA JAMAAH</th><th class="center" style="width:30%">STATUS KEHADIRAN</th></tr></thead><tbody>';
         group.members.forEach((j,i)=>{
           const r=rows.find(x=>String(x.jamaah_id)===String(j.id));
-          const present=String(r?.status||'').trim().toLowerCase()==='hadir';
-          if(present)hadir++;else tidakHadir++;
-          body+='<tr><td class="center">'+reportEscape(j.member_no||String(i+1).padStart(2,'0'))+'</td><td>'+reportEscape(j.nama)+'</td><td class="center">'+(present?'<span class="status-hadir">Hadir</span>':'-')+'</td></tr>';
+          const status=String(r?.status||'').trim().toLowerCase();
+          if(status==='hadir')hadir++;else if(!status)tidakHadir++;
+          const label=status==='hadir'?'<span class="status-hadir">Hadir</span>':status==='izin'?'Izin':status==='sakit'?'Sakit':'-';
+          body+='<tr><td class="center">'+reportEscape(j.member_no||String(i+1).padStart(2,'0'))+'</td><td>'+reportEscape(j.nama)+'</td><td class="center">'+label+'</td></tr>';
         });
         body+='</tbody></table>';
       }
-      body+='<p class="report-note">Ringkasan: Hadir '+hadir+' · Tidak hadir '+tidakHadir+'. Tanda (-) berarti tidak ada catatan hadir di database pada tanggal tersebut.</p>';
+      body+='<p class="report-note">Ringkasan: Total hadir '+hadir+' · Tidak hadir '+tidakHadir+'. Izin dan Sakit ditampilkan sesuai catatan; hanya status Hadir yang dihitung dalam total kehadiran. Tanda (-) berarti tidak ada catatan absensi.</p>';
       openReportPrint('Rekap Absensi '+date,body);
     }
 
