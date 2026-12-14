@@ -1257,14 +1257,14 @@
         const file=document.getElementById('articleImageFile')?.files?.[0];
         const uploadedUrl=file?await uploadArticleImage(file):null;
         const payload={id:document.getElementById('articleId').value||undefined,title,category:document.getElementById('articleCategory').value,excerpt:document.getElementById('articleExcerpt').value, image_url:uploadedUrl||articleCache.find(a=>a.id===document.getElementById('articleId').value)?.image_url||null,author:document.getElementById('articleAuthor').value.trim()||'Pengurus Majelis',source_url:document.getElementById('articleSource').value.trim()||null,status,origin:'manual'};
-        await callArticles('save',{article:payload});
+        await callArticles('save',payload);
         showToast(status==='published'?'Artikel berhasil diterbitkan':'Artikel berhasil disimpan','success');
         await loadIslamicArticles();
         closeArticleEditor();
       }catch(error){showToast(error.message||'Gagal menyimpan artikel','danger');if(btn){btn.disabled=false;updateArticleSubmitLabel();}}
     }
     async function editIslamicArticle(id){const a=articleCache.find(x=>x.id===id);if(a)renderArticleEditor(a);}
-    async function setIslamicArticleStatus(id,status){try{const a=articleCache.find(x=>x.id===id);await callArticles('save',{article:{...a,status}});showToast('Status artikel diperbarui','success');await loadIslamicArticles();}catch(error){showToast(error.message,'danger');}}
+    async function setIslamicArticleStatus(id,status){try{const a=articleCache.find(x=>x.id===id);await callArticles('save',{...a,status});showToast('Status artikel diperbarui','success');await loadIslamicArticles();}catch(error){showToast(error.message,'danger');}}
     async function deleteIslamicArticle(id){if(!confirm('Hapus artikel ini? Tindakan ini tidak dapat dibatalkan.'))return;try{await callArticles('delete',{id});showToast('Artikel dihapus','success');await loadIslamicArticles();}catch(error){showToast(error.message,'danger');}}
     async function syncIslamicArticles(){if(articleBusy)return;articleBusy=true;const b=document.getElementById('syncArticlesBtn');if(b){b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin mr-1"></i>Mengambil artikel…';}try{const r=await callArticles('sync');showToast((r.imported||0)+' artikel baru masuk ke draf dari NU Online, MUI, dan sumber lainnya','success');await loadIslamicArticles();}catch(error){showToast(error.message||'Sinkronisasi gagal','danger');}finally{articleBusy=false;}}
     async function loadIslamicArticles(){
