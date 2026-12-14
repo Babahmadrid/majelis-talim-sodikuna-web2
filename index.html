@@ -100,7 +100,31 @@
     #appSplash .splash-place { margin-top:8px; font-size:13px; font-weight:500; color:#dbeafe; letter-spacing:.04em; }
     #appSplash .splash-rule { width:42px; height:3px; margin-top:24px; border-radius:99px; background:#fff; opacity:.9; }
     #installAppBtn { display:none; margin-top:28px; padding:12px 22px; border-radius:999px; background:#fff; color:#025BB5; font-size:12px; font-weight:800; box-shadow:0 8px 22px #002c6655; }
-    @media (min-width:600px) { body { background:#dceeff; } .app-shell { max-width:430px; min-height:100svh; margin:0 auto; box-shadow:0 12px 48px #073b7022; } }
+    @media (min-width:600px) and (max-width:767px) {
+      body { background:#dceeff; }
+      .app-shell { max-width:680px; min-height:100svh; margin:0 auto; box-shadow:0 12px 48px #073b7022; }
+      #mainContent { padding:1.25rem; }
+      .dashboard-menu-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; overflow:visible; }
+      .dashboard-menu-row > button { width:100%; min-width:0; }
+    }
+    @media (min-width:768px) {
+      body { background:#dceeff; }
+      .app-shell { max-width:1180px; min-height:100svh; margin:0 auto; box-shadow:0 12px 48px #073b7022; }
+      #mainContent { width:100%; max-width:1160px; margin:0 auto; padding:2rem 2.5rem; display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr); align-content:start; gap:1.5rem; }
+      #mainContent:has(.dashboard-menu-row) > section:nth-of-type(3) { grid-column:1 / -1; }
+      .app-shell > nav { width:100%; max-width:1180px; }
+      .dashboard-menu-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; overflow:visible; }
+      .dashboard-menu-row > button { width:100%; min-width:0; }
+      #heroFivePrayers { gap:.75rem; }
+      #heroFivePrayers > div { padding:.8rem .5rem; }
+      #heroFivePrayers p:first-child { font-size:.8rem; }
+      #heroFivePrayers p:last-child { font-size:1rem; }
+      #mainContent:has(.dashboard-menu-row) > section:first-child { min-width:0; }
+    }
+    @media (min-width:1024px) {
+      #mainContent { grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); padding:2.25rem 3rem; }
+      .dashboard-menu-row { grid-template-columns:repeat(6,minmax(0,1fr)); }
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-blue-700 selection:text-white">
@@ -771,6 +795,13 @@
                 <p id="heroPrayerDate" class="text-sm text-sky-100 mt-1">Menghubungkan ke API Jadwal Sholat...</p>
               </div>
 
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <span id="prayerAdhanStatus" class="text-[10px] font-semibold text-sky-100">Adzan otomatis belum diaktifkan</span>
+                <button id="prayerAdhanToggle" type="button" onclick="togglePrayerAdhan()" class="rounded-full bg-white/20 border border-white/30 px-3 py-2 text-[10px] font-extrabold text-white hover:bg-white/30 transition">
+                  <i class="fa-solid fa-volume-high mr-1"></i> Aktifkan Adzan
+                </button>
+              </div>
+
               <div class="h-px bg-white/20 my-4"></div>
 
               <!-- Baris 5 Waktu Sholat Wajib -->
@@ -852,6 +883,7 @@
 
       // Fetch Jadwal Sholat Kab. Sukabumi (ID 1221) untuk Hero Card
       document.querySelectorAll('.dashboard-menu-row').forEach(row => { row.scrollLeft = 0; });
+      updatePrayerAdhanControl();
       fetchSukabumiPrayerSummary();
     }
 
@@ -1012,6 +1044,142 @@
       finally{const b=document.getElementById('refreshPrayerLocationBtn');if(b){b.disabled=false;b.innerHTML='<i class="fa-solid fa-location-crosshairs mr-1"></i> Perbarui Lokasi';}}
     }
     window.refreshPrayerLocation=refreshPrayerLocation;
+
+    // Adzan otomatis: hanya lima waktu sholat fardu. Imsak dan Dhuha sengaja tidak dimasukkan.
+    const PRAYER_ADHAN_API = 'https://api.housemuslim.org/api/v1/adhan';
+    const PRAYER_ADHAN_FALLBACK = 'https://muslim.billiongroup.net/adhan/Mecca-Adzan-2.mp3';
+    const PRAYER_ADHAN_NAMES = [
+      {name:'Subuh',key:'subuh'},
+      {name:'Dzuhur',key:'dzuhur'},
+      {name:'Ashar',key:'ashar'},
+      {name:'Maghrib',key:'maghrib'},
+      {name:'Isya',key:'isya'}
+    ];
+    let prayerAdhanAudio = null;
+    let prayerAdhanLoadPromise = null;
+    let prayerAdhanEnabled = false;
+    let prayerAdhanUnlocked = false;
+    try { prayerAdhanEnabled = localStorage.getItem('sodikuna_adhan_enabled') === '1'; } catch (_) {}
+
+    function getPrayerAdhanAudio() {
+      if (!prayerAdhanAudio) {
+        prayerAdhanAudio = new Audio();
+        prayerAdhanAudio.preload = 'auto';
+        prayerAdhanAudio.src = PRAYER_ADHAN_FALLBACK;
+      }
+      return prayerAdhanAudio;
+    }
+    async function loadPrayerAdhanAudio() {
+      if (prayerAdhanLoadPromise) return prayerAdhanLoadPromise;
+      prayerAdhanLoadPromise = (async () => {
+        const audio = getPrayerAdhanAudio();
+        try {
+          const response = await fetch(PRAYER_ADHAN_API, {headers:{'Accept':'application/json'}});
+          if (!response.ok) throw new Error('API audio adzan merespons ' + response.status);
+          const payload = await response.json();
+          const recordings = Array.isArray(payload.data) ? payload.data : [];
+          const selected = recordings.find(item => item && item.active !== false && item.is_default && item.url)
+            || recordings.find(item => item && item.active !== false && item.url)
+            || recordings.find(item => item && item.url);
+          if (selected && selected.url) {
+            audio.src = selected.url;
+            audio.load();
+            return selected;
+          }
+          throw new Error('Audio adzan belum tersedia dari API.');
+        } catch (error) {
+          console.warn('API audio adzan tidak dapat dimuat; memakai sumber cadangan:', error);
+          audio.src = PRAYER_ADHAN_FALLBACK;
+          audio.load();
+          return null;
+        }
+      })();
+      return prayerAdhanLoadPromise;
+    }
+    function updatePrayerAdhanControl() {
+      const button = document.getElementById('prayerAdhanToggle');
+      const status = document.getElementById('prayerAdhanStatus');
+      if (button) {
+        button.innerHTML = prayerAdhanEnabled
+          ? (prayerAdhanUnlocked ? '<i class="fa-solid fa-volume-high mr-1"></i> Matikan Adzan' : '<i class="fa-solid fa-volume-high mr-1"></i> Izinkan Suara Adzan')
+          : '<i class="fa-solid fa-volume-xmark mr-1"></i> Aktifkan Adzan';
+      }
+      if (status) {
+        status.textContent = prayerAdhanEnabled
+          ? (prayerAdhanUnlocked ? 'Adzan otomatis aktif • 5 waktu sholat' : 'Adzan aktif • ketuk tombol untuk mengizinkan suara')
+          : 'Adzan otomatis belum diaktifkan';
+      }
+    }
+    async function togglePrayerAdhan() {
+      if (prayerAdhanEnabled && prayerAdhanUnlocked) {
+        prayerAdhanEnabled = false;
+        prayerAdhanUnlocked = false;
+        try { localStorage.setItem('sodikuna_adhan_enabled','0'); } catch (_) {}
+        const audio = getPrayerAdhanAudio();
+        audio.pause();
+        updatePrayerAdhanControl();
+        showToast('Adzan otomatis dimatikan','success');
+        return;
+      }
+      const audio = getPrayerAdhanAudio();
+      try {
+        // Putar dalam keadaan mute sesaat untuk meminta izin audio dari sentuhan pengguna.
+        audio.muted = true;
+        await audio.play();
+        audio.pause();
+        try { audio.currentTime = 0; } catch (_) {}
+        audio.muted = false;
+        prayerAdhanUnlocked = true;
+        prayerAdhanEnabled = true;
+        try { localStorage.setItem('sodikuna_adhan_enabled','1'); } catch (_) {}
+        updatePrayerAdhanControl();
+        showToast('Adzan otomatis aktif untuk Subuh, Dzuhur, Ashar, Maghrib, dan Isya','success');
+        loadPrayerAdhanAudio();
+      } catch (error) {
+        audio.muted = false;
+        prayerAdhanUnlocked = false;
+        showToast('Izinkan suara melalui tombol ini agar adzan dapat diputar.','warning');
+        updatePrayerAdhanControl();
+      }
+    }
+    window.togglePrayerAdhan = togglePrayerAdhan;
+
+    function checkPrayerAdhan() {
+      if (!prayerAdhanEnabled || !apiCache.jadwal || !apiCache.jadwal.data) return;
+      const now = new Date();
+      const dateKey = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+      if (apiCache.jadwal.key !== dateKey) return;
+      const currentTime = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+      if (now.getSeconds() > 20) return;
+      const prayer = PRAYER_ADHAN_NAMES.find(item => String(apiCache.jadwal.data[item.key] || '').slice(0,5) === currentTime);
+      if (!prayer) return;
+      const playKey = dateKey + '-' + prayer.key;
+      if (window.__sodikunaAdhanAttemptKey === playKey) return;
+      try {
+        if (localStorage.getItem('sodikuna_adhan_last_played') === playKey) return;
+      } catch (_) {}
+      window.__sodikunaAdhanAttemptKey = playKey;
+      const audio = getPrayerAdhanAudio();
+      audio.currentTime = 0;
+      const playback = audio.play();
+      if (playback && typeof playback.then === 'function') {
+        playback.then(() => {
+          try { localStorage.setItem('sodikuna_adhan_last_played',playKey); } catch (_) {}
+          showToast('Waktu ' + prayer.name + ' telah tiba','success');
+        }).catch(error => {
+          prayerAdhanUnlocked = false;
+          console.warn('Pemutaran adzan diblokir browser:',error);
+          showToast('Suara adzan diblokir browser. Tekan Izinkan Suara Adzan pada kartu jadwal.','warning');
+          updatePrayerAdhanControl();
+        });
+      }
+    }
+    if (!window.__sodikunaAdhanTimer) {
+      window.__sodikunaAdhanTimer = setInterval(checkPrayerAdhan,1000);
+    }
+    loadPrayerAdhanAudio();
+    updatePrayerAdhanControl();
+
     const ARTICLE_FUNCTION_URL = SUPABASE_URL + '/functions/v1/islamic-articles';
     let articleCache = [];
     let articleBusy = false;
