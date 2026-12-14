@@ -2233,10 +2233,57 @@
     }
 
     async function addPengumuman(e) {
-      e.preventDefault(); if(!state.isAdmin) return;
-      const {error}=await supabaseClient.from('announcements').insert({title:document.getElementById('pgJudul').value.trim(),body:document.getElementById('pgIsi').value.trim(),created_by:currentUser.id});
-      if(error){showToast('Gagal menerbitkan: '+error.message,'danger');return;}
-      await refreshAllData(); showToast('Pengumuman diterbitkan'); renderPengumuman(document.getElementById('mainContent'));
+      e.preventDefault();
+      if(!state.isAdmin) return;
+
+      const form=e.currentTarget;
+      if(form.dataset.submitting==='true') return;
+
+      const submitButton=form.querySelector('button[type="submit"]');
+      const originalButtonContent=submitButton ? submitButton.innerHTML : 'Terbitkan';
+      const title=document.getElementById('pgJudul')?.value.trim() || '';
+      const body=document.getElementById('pgIsi')?.value.trim() || '';
+
+      if(!title || !body) {
+        showToast('Judul dan isi pengumuman wajib diisi.','danger');
+        return;
+      }
+
+      form.dataset.submitting='true';
+      if(submitButton) {
+        submitButton.disabled=true;
+        submitButton.setAttribute('aria-busy','true');
+        submitButton.classList.add('opacity-80','cursor-wait');
+        submitButton.innerHTML='<i class="fa-solid fa-gear fa-spin mr-1.5" aria-hidden="true"></i><span>Menerbitkan...</span>';
+      }
+
+      try {
+        const {error}=await supabaseClient
+          .from('announcements')
+          .insert({title,body,created_by:currentUser.id});
+
+        if(error) throw error;
+
+        showToast('Pengumuman berhasil diterbitkan');
+        try {
+          await refreshAllData();
+          renderPengumuman(document.getElementById('mainContent'));
+        } catch(refreshError) {
+          console.error('Pengumuman tersimpan, tetapi daftar gagal diperbarui:',refreshError);
+          showToast('Pengumuman tersimpan. Muat ulang halaman untuk melihat daftar terbaru.','danger');
+        }
+      } catch(error) {
+        console.error('Gagal menerbitkan pengumuman:',error);
+        showToast('Gagal menerbitkan: '+(error.message||'Terjadi kesalahan.'),'danger');
+      } finally {
+        form.dataset.submitting='false';
+        if(submitButton && submitButton.isConnected) {
+          submitButton.disabled=false;
+          submitButton.removeAttribute('aria-busy');
+          submitButton.classList.remove('opacity-80','cursor-wait');
+          submitButton.innerHTML=originalButtonContent;
+        }
+      }
     }
     async function deletePengumuman(id) {
       if(!state.isAdmin||!(await showModernConfirm('Pengumuman ini akan dihapus. Tindakan ini tidak dapat dibatalkan.','Hapus pengumuman',true))) return;
