@@ -1971,23 +1971,103 @@
         </section>`;
       startAttendanceQR();
     }
-    async function startAttendanceQR(){
-      const video=document.getElementById('attendanceQRVideo'),msg=document.getElementById('attendanceQRMessage');if(!video)return;
-      if(!('BarcodeDetector' in window)){if(msg)msg.textContent='Pemindai QR tidak didukung browser ini. Gunakan Chrome terbaru.';return;}
-      try{const detector=new BarcodeDetector({formats:['qr_code']});attendanceQRStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=attendanceQRStream;await video.play();attendanceQRActive=true;
-        const scan=async()=>{if(!attendanceQRActive||attendanceQRBusy)return;try{if(video.readyState>=2){const codes=await detector.detect(video);if(codes.length){const raw=codes[0].rawValue;attendanceQRMissCount=0;if(raw===attendanceQRLastRaw){if(attendanceQRActive)requestAnimationFrame(scan);return;}attendanceQRLastRaw=raw;attendanceQRBusy=true;let data=null;try{data=JSON.parse(raw)}catch(_){}const qrId=data&&typeof data==='object'&&data.id?String(data.id):'';const j=qrId?state.jamaah.find(x=>String(x.id)===qrId):null;
-          if(j){attendanceQRPerson=j;const details=document.getElementById('attendanceQRDetails'),badge=document.getElementById('qrPersonBadge'),name=document.getElementById('qrPersonName'),no=document.getElementById('qrPersonNo'),sector=document.getElementById('qrPersonSector'),status=document.getElementById('qrPersonStatus'),msg2=document.getElementById('attendanceQRMessage');if(details)details.classList.remove('hidden');if(badge)badge.textContent='HADIR';if(name)name.textContent=j.nama;if(no)no.textContent=j.member_no||'—';if(sector)sector.textContent=j.sector||'—';
-            const exists=attendanceRows.find(x=>String(x.attendance_date||'')===String(selectedAbsenDate)&&String(x.jamaah_id)===String(j.id));
-            if(exists){if(status)status.textContent=String(exists.status).toUpperCase();if(msg2){msg2.textContent='Jamaah sudah memiliki catatan absensi hari ini.';msg2.className='mx-auto mb-3 max-w-xl rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-700';}playAttendanceVoice('qr-duplikat.mp3');}
-            else{if(status)status.textContent='HADIR';if(msg2){msg2.textContent='Absensi berhasil dicatat. Silakan pindai QR jamaah berikutnya.';msg2.className='mx-auto mb-3 max-w-xl rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-bold text-emerald-700';}playAttendanceVoice('qr-berhasil.mp3');await setAbsen(j.id,'Hadir',true);}
-          }else{
-            if(msg2){msg2.textContent='QR TIDAK DIKENALI. Kartu tidak terdaftar. Periksa QR atau gunakan kartu jamaah yang benar.';msg2.className='mx-auto mb-3 max-w-xl rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-extrabold text-rose-700';}
-            playAttendanceVoice('qr-tidak-terdaftar.mp3');
+    function resolveAttendanceQR(raw){
+      const value=String(raw||'').trim();
+      if(!value)return null;
+      let candidates=[];
+      try{
+        const parsed=JSON.parse(value);
+        if(parsed&&typeof parsed==='object'){
+          ['id','jamaah_id','jamaahId','member_id','uuid'].forEach(k=>{if(parsed[k]!=null)candidates.push(String(parsed[k]));});
+          if(parsed.data&&typeof parsed.data==='object'){
+            ['id','jamaah_id','jamaahId','member_id','uuid'].forEach(k=>{if(parsed.data[k]!=null)candidates.push(String(parsed.data[k]));});
           }
-          attendanceQRBusy=false;}}else{attendanceQRMissCount++;if(attendanceQRMissCount>=5){attendanceQRLastRaw='';attendanceQRMissCount=0;}}}catch(e){console.warn('QR scan:',e);}if(attendanceQRActive&&!attendanceQRBusy)requestAnimationFrame(scan);};requestAnimationFrame(scan);
-      }catch(e){if(msg)msg.textContent='Kamera tidak dapat dibuka: '+e.message;stopAttendanceQR();}
+        }else if(parsed!=null)candidates.push(String(parsed));
+      }catch(_){}
+      try{
+        const url=new URL(value);
+        ['id','jamaah_id','jamaahId','member_id','uuid'].forEach(k=>{const v=url.searchParams.get(k);if(v)candidates.push(v);});
+      }catch(_){}
+      candidates.push(value);
+      return state.jamaah.find(person=>candidates.some(id=>String(person.id)===id))||null;
     }
-    function closeAttendanceQR(){stopAttendanceQR();attendanceQRPerson=null;navigateTo('absensi');}window.closeAttendanceQR=closeAttendanceQR;window.startAttendanceQR=startAttendanceQR;
+    async function startAttendanceQR(){
+      const video=document.getElementById('attendanceQRVideo'),msg=document.getElementById('attendanceQRMessage');
+      if(!video)return;
+      if(!('BarcodeDetector' in window)){
+        if(msg)msg.textContent='Pemindai QR tidak didukung browser ini. Silakan gunakan Chrome terbaru.';
+        return;
+      }
+      try{
+        const detector=new BarcodeDetector({formats:['qr_code']});
+        attendanceQRStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+        video.srcObject=attendanceQRStream;
+        await video.play();
+        attendanceQRActive=true;
+        if(msg)msg.textContent='Kamera siap. Arahkan QR kartu ke dalam bingkai.';
+        const scan=async()=>{
+          if(!attendanceQRActive)return;
+          if(attendanceQRBusy){requestAnimationFrame(scan);return;}
+          try{
+            if(video.readyState>=2){
+              const codes=await detector.detect(video);
+              if(codes.length){
+                attendanceQRMissCount=0;
+                const code=codes.find(item=>item&&item.rawValue);
+                const raw=code?String(code.rawValue).trim():'';
+                if(raw&&raw!==attendanceQRLastRaw){
+                  attendanceQRLastRaw=raw;
+                  attendanceQRBusy=true;
+                  if(msg){msg.textContent='QR terdeteksi. Memeriksa data anggota…';msg.className='mx-auto mb-3 max-w-xl rounded-xl bg-blue-50 px-4 py-3 text-center text-sm font-bold text-blue-800';}
+                  try{
+                    const j=resolveAttendanceQR(raw);
+                    if(!j){
+                      if(msg){msg.textContent='QR TIDAK DIKENALI. Kartu tidak terdaftar atau bukan QR kartu anggota Sodikuna.';msg.className='mx-auto mb-3 max-w-xl rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-extrabold text-rose-700';}
+                      playAttendanceVoice('qr-tidak-terdaftar.mp3');
+                    }else{
+                      attendanceQRPerson=j;
+                      const details=document.getElementById('attendanceQRDetails'),badge=document.getElementById('qrPersonBadge'),name=document.getElementById('qrPersonName'),no=document.getElementById('qrPersonNo'),sector=document.getElementById('qrPersonSector'),status=document.getElementById('qrPersonStatus');
+                      if(details)details.classList.remove('hidden');
+                      if(badge)badge.textContent='HADIR';
+                      if(name)name.textContent=j.nama;
+                      if(no)no.textContent=j.member_no||'—';
+                      if(sector)sector.textContent=j.sector||'—';
+                      const exists=attendanceRows.find(x=>String(x.attendance_date||'')===String(selectedAbsenDate)&&String(x.jamaah_id)===String(j.id));
+                      if(exists){
+                        if(status)status.textContent=String(exists.status).toUpperCase();
+                        if(msg){msg.textContent='Jamaah sudah memiliki catatan absensi hari ini.';msg.className='mx-auto mb-3 max-w-xl rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-700';}
+                        playAttendanceVoice('qr-duplikat.mp3');
+                      }else{
+                        if(status)status.textContent='HADIR';
+                        if(msg){msg.textContent='Absensi berhasil dicatat untuk '+j.nama+'. Silakan pindai kartu berikutnya.';msg.className='mx-auto mb-3 max-w-xl rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-bold text-emerald-700';}
+                        playAttendanceVoice('qr-berhasil.mp3');
+                        await setAbsen(j.id,'Hadir',true);
+                      }
+                    }
+                  }catch(processError){
+                    console.error('Pemrosesan QR gagal:',processError);
+                    if(msg){msg.textContent='QR terbaca, tetapi absensi gagal diproses. '+(processError.message||'Silakan coba lagi.');msg.className='mx-auto mb-3 max-w-xl rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-bold text-rose-700';}
+                  }finally{attendanceQRBusy=false;}
+                }
+              }else{
+                attendanceQRMissCount++;
+                if(attendanceQRMissCount>=8){attendanceQRLastRaw='';attendanceQRMissCount=0;}
+              }
+            }
+          }catch(scanError){
+            console.warn('Pemindaian QR:',scanError);
+            if(msg)msg.textContent='Pemindaian terganggu. Arahkan ulang kamera ke QR.';
+            attendanceQRLastRaw='';
+          }
+          if(attendanceQRActive)requestAnimationFrame(scan);
+        };
+        requestAnimationFrame(scan);
+      }catch(e){
+        if(msg)msg.textContent='Kamera tidak dapat dibuka: '+(e.message||'Periksa izin kamera.');
+        stopAttendanceQR();
+      }
+    }
+        function closeAttendanceQR(){stopAttendanceQR();attendanceQRPerson=null;navigateTo('absensi');}window.closeAttendanceQR=closeAttendanceQR;window.startAttendanceQR=startAttendanceQR;
     function changeAbsenDate(val) { selectedAbsenDate=val||''; renderAbsensi(document.getElementById('mainContent')); }
 
     async function setAbsen(id, st, keepScanner=false) {
