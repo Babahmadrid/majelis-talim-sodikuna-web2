@@ -105,7 +105,8 @@
       body { background:#dceeff; }
       .app-shell { width:100%; max-width:100% !important; min-height:100svh; margin:0 auto; box-shadow:0 12px 48px #073b7022; }
       #mainContent { width:100%; max-width:100%; padding:1.25rem 1.5rem; }
-      .dashboard-menu-row { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:1.1rem .75rem; width:100%; overflow:visible !important; padding:0 !important; }
+      .dashboard-menu-stack { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.1rem .75rem !important; width:100%; }
+      .dashboard-menu-row { display:contents !important; }
       .dashboard-menu-row > button { flex:none !important; width:100% !important; min-width:0 !important; }
     }
     @media (min-width:768px) {
@@ -826,7 +827,7 @@
 
         <!-- 2. KARTU MENU NAVIGASI UTAMA (GRID 4 KOLOM DENGAN IKON SVG ISLAMI) -->
         <section class="bg-white rounded-[2rem] p-5 shadow-sm border border-slate-100">
-          <div class="space-y-4">
+          <div class="dashboard-menu-stack space-y-4">
             ${menuRows.map((row, rowIndex) => `
               <div class="dashboard-menu-row flex justify-start gap-2.5 overflow-x-auto pb-2" aria-label="Baris menu ${rowIndex + 1}">
                 ${row.map(item => `
