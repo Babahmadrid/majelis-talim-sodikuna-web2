@@ -1131,6 +1131,7 @@
         audio.muted = false;
         prayerAdhanUnlocked = true;
         prayerAdhanEnabled = true;
+        window.__sodikunaAdhanAttemptKey = null;
         try { localStorage.setItem('sodikuna_adhan_enabled','1'); } catch (_) {}
         updatePrayerAdhanControl();
         showToast('Adzan otomatis aktif untuk Subuh, Dzuhur, Ashar, Maghrib, dan Isya','success');
