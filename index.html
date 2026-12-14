@@ -1953,7 +1953,6 @@
           <header class="flex items-center justify-between gap-3 px-5 py-4 text-white bg-gradient-to-r from-blue-700 to-sky-500 rounded-none shadow-lg">
             <div><p class="text-[10px] font-bold tracking-[.18em] opacity-80">PEMINDAI AKTIF</p><h1 class="text-lg font-extrabold">Scan QR kartu anggota</h1></div>
             <button onclick="closeAttendanceQR()" class="rounded-xl bg-white text-blue-800 px-4 py-3 text-xs font-extrabold shadow">Tutup kamera</button>
-            <button onclick="enableAttendanceVoice()" class="rounded-xl bg-blue-900 text-white px-3 py-3 text-xs font-extrabold shadow">Aktifkan suara</button>
           </header>
           <div class="relative h-[46dvh] min-h-[220px] max-h-[48dvh] shrink-0 bg-black flex items-center justify-center overflow-hidden">
             <video id="attendanceQRVideo" class="w-full h-full object-cover" autoplay playsinline muted></video>
@@ -1963,8 +1962,7 @@
             </div>
           </div>
           <div class="flex-1 min-h-0 overflow-y-auto p-4">
-            <p id="attendanceVoiceNote" class="text-center text-[11px] font-semibold text-blue-700 mb-2">Tekan Aktifkan suara agar browser mengizinkan audio pemberitahuan.</p>
-            <p id="attendanceQRMessage" class="text-center text-xs font-semibold text-slate-500 mb-3">Posisikan QR kartu di dalam bingkai pemindai.</p>
+            <p id="attendanceQRMessage" role="status" aria-live="polite" class="mx-auto mb-3 max-w-xl rounded-xl bg-blue-50 px-4 py-3 text-center text-xs font-semibold text-blue-800">Posisikan QR kartu di dalam bingkai pemindai.</p>
             <div id="attendanceQRDetails" class="rounded-3xl border border-blue-200 bg-white shadow-sm p-5 space-y-3 ${person?'':'hidden'}">
               <div class="flex items-center justify-between"><h2 class="font-extrabold text-blue-900">Keterangan Jamaah</h2><span id="qrPersonBadge" class="rounded-full px-3 py-1 text-xs font-extrabold bg-emerald-100 text-emerald-700">${person?'HADIR':''}</span></div>
               <div class="grid grid-cols-[125px_1fr] gap-y-3 text-sm"><span class="text-slate-500">NAMA</span><strong id="qrPersonName" class="text-slate-900">${person?person.nama:'—'}</strong><span class="text-slate-500">NO. ANGGOTA</span><strong id="qrPersonNo" class="text-slate-900">${person?(person.member_no||'—'):'—'}</strong><span class="text-slate-500">SEKTOR</span><strong id="qrPersonSector" class="text-slate-900">${person?(person.sector||'—'):'—'}</strong><span class="text-slate-500">STATUS</span><strong id="qrPersonStatus" class="text-emerald-700">${person?'HADIR':'—'}</strong></div>
@@ -1980,9 +1978,12 @@
         const scan=async()=>{if(!attendanceQRActive||attendanceQRBusy)return;try{if(video.readyState>=2){const codes=await detector.detect(video);if(codes.length){const raw=codes[0].rawValue;attendanceQRMissCount=0;if(raw===attendanceQRLastRaw){if(attendanceQRActive)requestAnimationFrame(scan);return;}attendanceQRLastRaw=raw;attendanceQRBusy=true;let data=null;try{data=JSON.parse(raw)}catch(_){}const qrId=data&&typeof data==='object'&&data.id?String(data.id):'';const j=qrId?state.jamaah.find(x=>String(x.id)===qrId):null;
           if(j){attendanceQRPerson=j;const details=document.getElementById('attendanceQRDetails'),badge=document.getElementById('qrPersonBadge'),name=document.getElementById('qrPersonName'),no=document.getElementById('qrPersonNo'),sector=document.getElementById('qrPersonSector'),status=document.getElementById('qrPersonStatus'),msg2=document.getElementById('attendanceQRMessage');if(details)details.classList.remove('hidden');if(badge)badge.textContent='HADIR';if(name)name.textContent=j.nama;if(no)no.textContent=j.member_no||'—';if(sector)sector.textContent=j.sector||'—';
             const exists=attendanceRows.find(x=>String(x.attendance_date||'')===String(selectedAbsenDate)&&String(x.jamaah_id)===String(j.id));
-            if(exists){if(status)status.textContent=String(exists.status).toUpperCase();if(msg2)msg2.textContent='Jamaah sudah memiliki catatan absensi hari ini.';playAttendanceVoice('qr-duplikat.mp3');}
-            else{if(status)status.textContent='HADIR';if(msg2)msg2.textContent='Absensi berhasil dicatat. Silakan pindai QR jamaah berikutnya.';playAttendanceVoice('qr-berhasil.mp3');await setAbsen(j.id,'Hadir',true);}
-          }else{if(msg2)msg2.textContent='QR tidak terdaftar. Silakan periksa kartu jamaah.';playAttendanceVoice('qr-tidak-terdaftar.mp3');}
+            if(exists){if(status)status.textContent=String(exists.status).toUpperCase();if(msg2){msg2.textContent='Jamaah sudah memiliki catatan absensi hari ini.';msg2.className='mx-auto mb-3 max-w-xl rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-700';}playAttendanceVoice('qr-duplikat.mp3');}
+            else{if(status)status.textContent='HADIR';if(msg2){msg2.textContent='Absensi berhasil dicatat. Silakan pindai QR jamaah berikutnya.';msg2.className='mx-auto mb-3 max-w-xl rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-bold text-emerald-700';}playAttendanceVoice('qr-berhasil.mp3');await setAbsen(j.id,'Hadir',true);}
+          }else{
+            if(msg2){msg2.textContent='QR TIDAK DIKENALI. Kartu tidak terdaftar. Periksa QR atau gunakan kartu jamaah yang benar.';msg2.className='mx-auto mb-3 max-w-xl rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-extrabold text-rose-700';}
+            playAttendanceVoice('qr-tidak-terdaftar.mp3');
+          }
           attendanceQRBusy=false;}}else{attendanceQRMissCount++;if(attendanceQRMissCount>=5){attendanceQRLastRaw='';attendanceQRMissCount=0;}}}catch(e){console.warn('QR scan:',e);}if(attendanceQRActive&&!attendanceQRBusy)requestAnimationFrame(scan);};requestAnimationFrame(scan);
       }catch(e){if(msg)msg.textContent='Kamera tidak dapat dibuka: '+e.message;stopAttendanceQR();}
     }
