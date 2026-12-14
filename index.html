@@ -1116,15 +1116,16 @@
       }
 
       try {
-        // Buka izin autoplay dari sentuhan pengguna memakai audio senyap lokal.
-        // Jangan memakai URL audio jaringan yang mungkin belum selesai dimuat.
-        const silentAudio = new Audio('data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA');
-        silentAudio.preload = 'auto';
-        silentAudio.playsInline = true;
-        silentAudio.muted = true;
-        await silentAudio.play();
-        silentAudio.pause();
-        silentAudio.src = '';
+        // Buka izin autoplay pada ELEMEN AUDIO ADZAN yang sama.
+        // Audio senyap di elemen terpisah tidak membuka izin untuk elemen adzan.
+        const audio = getPrayerAdhanAudio();
+        audio.muted = true;
+        audio.playsInline = true;
+        audio.currentTime = 0;
+        await audio.play();
+        audio.pause();
+        audio.currentTime = 0;
+        audio.muted = false;
 
         prayerAdhanUnlocked = true;
         prayerAdhanEnabled = true;
