@@ -100,12 +100,13 @@
     #appSplash .splash-place { margin-top:8px; font-size:13px; font-weight:500; color:#dbeafe; letter-spacing:.04em; }
     #appSplash .splash-rule { width:42px; height:3px; margin-top:24px; border-radius:99px; background:#fff; opacity:.9; }
     #installAppBtn { display:none; margin-top:28px; padding:12px 22px; border-radius:999px; background:#fff; color:#025BB5; font-size:12px; font-weight:800; box-shadow:0 8px 22px #002c6655; }
-    @media (min-width:600px) and (max-width:767px) {
+    /* Tablet: tampilkan semua menu tanpa swipe; aturan ini tidak menyentuh layar HP. */
+    @media (min-width:600px) and (max-width:1023px) {
       body { background:#dceeff; }
-      .app-shell { max-width:680px; min-height:100svh; margin:0 auto; box-shadow:0 12px 48px #073b7022; }
-      #mainContent { padding:1.25rem; }
-      .dashboard-menu-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; overflow:visible; }
-      .dashboard-menu-row > button { width:100%; min-width:0; }
+      .app-shell { width:100%; max-width:100% !important; min-height:100svh; margin:0 auto; box-shadow:0 12px 48px #073b7022; }
+      #mainContent { width:100%; max-width:100%; padding:1.25rem 1.5rem; }
+      .dashboard-menu-row { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:1.1rem .75rem; width:100%; overflow:visible !important; padding:0 !important; }
+      .dashboard-menu-row > button { flex:none !important; width:100% !important; min-width:0 !important; }
     }
     @media (min-width:768px) {
       body { background:#dceeff; }
