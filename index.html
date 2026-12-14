@@ -2215,9 +2215,8 @@
     // =========================================================================
     // 14. MENU: LAPORAN DAN ARSIP PDF + LAPORAN KAS
     // =========================================================================
-    let selectedReportYear = new Date().getFullYear();
-    let selectedReportFromMonth = 1;
-    let selectedReportToMonth = 12;
+    let selectedReportFromDate = '';
+    let selectedReportToDate = '';
     let selectedReportDate = new Date().toLocaleDateString('en-CA');
     let selectedReportAgendaId = '';
 
@@ -2257,11 +2256,14 @@
 
     function renderLaporan(container) {
       // Laporan dan arsip dapat dilihat publik; aksi pengelolaan tetap dibatasi pada halaman kas.
-      const reportMonths=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-      const monthOptions=(selected)=>reportMonths.map((m,i)=>'<option value="'+(i+1)+'" '+(selected===i+1?'selected':'')+'>'+m+'</option>').join('');
+      const attendanceDates=attendanceRows.map(r=>String(r.attendance_date||'')).filter(d=>/^\\d{4}-\\d{2}-\\d{2}$/.test(d)).sort();
+      const defaultFrom=attendanceDates[0]||new Date().toLocaleDateString('en-CA');
+      const defaultTo=attendanceDates[attendanceDates.length-1]||new Date().toLocaleDateString('en-CA');
+      if(!selectedReportFromDate)selectedReportFromDate=defaultFrom;
+      if(!selectedReportToDate)selectedReportToDate=defaultTo;
       const masuk=state.laporan.filter(l=>l.jenis==='Masuk').reduce((n,l)=>n+Number(l.nominal||0),0);
       const keluar=state.laporan.filter(l=>l.jenis==='Keluar').reduce((n,l)=>n+Number(l.nominal||0),0);
-      const extraYear='<div class="grid grid-cols-2 gap-3 mt-3"><div><label class="block text-[11px] font-bold text-[#315775] mb-1">Dari bulan</label><select id="reportFromMonth" onchange="selectedReportFromMonth=Number(this.value)" class="w-full rounded-xl border border-[#b9d3e2] bg-white px-3 py-2.5 text-sm font-bold text-[#17466d]">'+monthOptions(selectedReportFromMonth)+'</select></div><div><label class="block text-[11px] font-bold text-[#315775] mb-1">Sampai bulan</label><select id="reportToMonth" onchange="selectedReportToMonth=Number(this.value)" class="w-full rounded-xl border border-[#b9d3e2] bg-white px-3 py-2.5 text-sm font-bold text-[#17466d]">'+monthOptions(selectedReportToMonth)+'</select></div></div><p class="mt-2 text-[10px] text-slate-500">Data diambil langsung dari catatan absensi database pada tahun berjalan.</p>';
+      const extraYear='<div class="grid grid-cols-2 gap-3 mt-3"><div><label class="block text-[11px] font-bold text-[#315775] mb-1">Dari tanggal</label><input id="reportFromDate" type="date" value="'+reportEscape(selectedReportFromDate)+'" onchange="selectedReportFromDate=this.value" class="w-full min-w-0 rounded-xl border border-[#b9d3e2] bg-white px-3 py-2.5 text-sm font-bold text-[#17466d]"></div><div><label class="block text-[11px] font-bold text-[#315775] mb-1">Sampai tanggal</label><input id="reportToDate" type="date" value="'+reportEscape(selectedReportToDate)+'" onchange="selectedReportToDate=this.value" class="w-full min-w-0 rounded-xl border border-[#b9d3e2] bg-white px-3 py-2.5 text-sm font-bold text-[#17466d]"></div></div><p class="mt-2 text-[10px] text-slate-500">Rentang tanggal mengikuti tanggal absensi di database, termasuk jika melewati pergantian tahun.</p>';
       const extraAgenda='<label class="block text-[11px] font-bold tracking-wide text-[#315775] mt-3 mb-1.5">Pilih tanggal / kalender</label><input id="reportDate" type="date" value="'+reportEscape(selectedReportDate)+'" onchange="selectedReportDate=this.value" class="w-full rounded-2xl border border-[#c8ddeb] bg-gradient-to-r from-white to-[#f1f8fd] px-4 py-3 text-sm font-semibold text-[#17466d] shadow-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100">';
       container.innerHTML=subPageHeader('Laporan dan arsip','Unduh laporan resmi dalam format PDF')+
         '<section class="rounded-3xl border border-[#c8dfed] bg-white/70 p-3.5 shadow-sm space-y-3"><div class="px-1 pt-1"><h2 class="font-extrabold text-lg text-[#174b82]">Unduh laporan PDF</h2><p class="text-xs text-slate-500 mt-1">Simpan atau cetak laporan resmi administrasi Majelis.</p></div>'+
@@ -2273,38 +2275,32 @@
     }
 
     function downloadAnnualAttendancePDF() {
-      const from=Number(document.getElementById('reportFromMonth')?.value||selectedReportFromMonth);
-      const to=Number(document.getElementById('reportToMonth')?.value||selectedReportToMonth);
-      if(from>to)return showToast('Bulan awal tidak boleh melebihi bulan akhir.','danger');
-      const year=new Date().getFullYear();
-      const months=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-      const rows=attendanceRows.filter(r=>{
-        const date=String(r.attendance_date||'');
-        const y=Number(date.slice(0,4)),m=Number(date.slice(5,7));
-        return y===year&&m>=from&&m<=to;
-      });
+      const from=document.getElementById('reportFromDate')?.value||selectedReportFromDate;
+      const to=document.getElementById('reportToDate')?.value||selectedReportToDate;
+      if(!from||!to)return showToast('Pilih tanggal awal dan akhir.','danger');
+      if(from>to)return showToast('Tanggal awal tidak boleh melebihi tanggal akhir.','danger');
+      const rows=attendanceRows.filter(r=>{const d=String(r.attendance_date||'');return d>=from&&d<=to;});
+      const dates=[...new Set(rows.map(r=>String(r.attendance_date||'')))].filter(d=>d>=from&&d<=to).sort();
       const sectors=SECTOR_ORDER.map(sector=>({sector,members:state.jamaah.filter(j=>j.sector===sector)})).filter(g=>g.members.length);
       const other=state.jamaah.filter(j=>!SECTOR_ORDER.includes(j.sector));
       if(other.length)sectors.push({sector:'Sektor lainnya',members:other});
-      let totalRows=0;
-      let body=reportPdfHeader('Rekap Absensi','Periode '+months[from-1]+'–'+months[to-1]+' '+year,
-        reportSummaryItem(sectors.length,'Sektor aktif')+reportSummaryItem(state.jamaah.length,'Jumlah jamaah')+reportSummaryItem(months[from-1]+'–'+months[to-1],'Periode'));
+      let body=reportPdfHeader('Rekap Absensi',reportDate(from)+' sampai '+reportDate(to),
+        reportSummaryItem(sectors.length,'Sektor aktif')+reportSummaryItem(state.jamaah.length,'Jumlah jamaah')+reportSummaryItem(rows.length,'Catatan absensi'));
       for(const group of sectors){
-        body+=reportSectorHeading(group.sector,group.members.length)+'<table><thead><tr><th class="center" style="width:5%">NO</th><th style="width:24%">NAMA JAMAAH</th>'+months.slice(from-1,to).map(m=>'<th class="center">'+m.toUpperCase()+'</th>').join('')+'<th class="center">TOTAL HADIR</th></tr></thead><tbody>';
+        body+=reportSectorHeading(group.sector,group.members.length)+'<table><thead><tr><th class="center" style="width:5%">NO</th><th style="width:23%">NAMA JAMAAH</th>'+dates.map(d=>'<th class="center">'+reportEscape(new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short'}))+'</th>').join('')+'<th class="center">TOTAL HADIR</th></tr></thead><tbody>';
         group.members.forEach((j,i)=>{
           const own=rows.filter(r=>String(r.jamaah_id)===String(j.id));
-          const monthCells=months.slice(from-1,to).map((m,idx)=>{
-            const month=from+idx;
-            const present=own.filter(r=>String(r.attendance_date||'').slice(0,7)===year+'-'+String(month).padStart(2,'0')&&String(r.status||'').toLowerCase()==='hadir').length;
+          const cells=dates.map(d=>{
+            const present=own.some(r=>String(r.attendance_date)===d&&String(r.status||'').toLowerCase()==='hadir');
             return present?'<td class="center status-hadir">Hadir</td>':'<td class="center">-</td>';
           }).join('');
-          const total=own.filter(r=>String(r.status||'').toLowerCase()==='hadir').length;totalRows+=total;
-          body+='<tr><td class="center">'+String(i+1).padStart(2,'0')+'</td><td>'+reportEscape(j.nama)+'</td>'+monthCells+'<td class="center"><b>'+total+'</b></td></tr>';
+          const total=own.filter(r=>String(r.status||'').toLowerCase()==='hadir').length;
+          body+='<tr><td class="center">'+String(i+1).padStart(2,'0')+'</td><td>'+reportEscape(j.nama)+'</td>'+cells+'<td class="center"><b>'+total+'</b></td></tr>';
         });
         body+='</tbody></table>';
       }
-      body+='<p class="report-note">Keterangan: Hadir = terdapat catatan hadir di database; tanda (-) = tidak ada catatan hadir. Total menghitung seluruh catatan hadir pada periode tersebut.</p>';
-      openReportPrint('Rekap Absensi '+months[from-1]+'-'+months[to-1]+' '+year,body,true);
+      body+='<p class="report-note">Keterangan: Hadir = tercatat hadir pada tanggal tersebut; tanda (-) = tidak ada catatan hadir. Data diambil berdasarkan tanggal absensi, tanpa membatasi tahun.</p>';
+      openReportPrint('Rekap Absensi '+from+' sampai '+to,body,true);
     }
 
     function downloadAgendaAttendancePDF() {
