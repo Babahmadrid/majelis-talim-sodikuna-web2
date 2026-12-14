@@ -89,6 +89,15 @@
     .hero-right-stripes span:nth-child(3) { flex: 1; background-color: #10b981; }
     .hero-right-stripes span:nth-child(4) { flex: 1; background-color: #38bdf8; }
 
+    /* Header tetap menempel di bagian atas layar saat halaman digulir. */
+    .app-shell > header {
+      position: -webkit-sticky !important;
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 100 !important;
+      flex-shrink: 0;
+      align-self: stretch;
+    }
     html, body { width:100%; max-width:100%; overflow-x:hidden; }
     body { margin:0; }
     #appSplash { position:fixed; inset:0; z-index:100000; display:flex; align-items:center; justify-content:center; padding:28px 22px; background:#025BB5; color:#fff; text-align:center; transition:opacity .45s ease, visibility .45s ease; }
