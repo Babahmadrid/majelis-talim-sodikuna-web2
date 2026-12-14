@@ -726,6 +726,7 @@
           case 'doa-kumpulan': renderDoaKumpulan(container); break;
           case 'jamaah': renderDataJamaah(container); break;
           case 'jamaahsektor': renderDataJamaahSektor(container); break;
+          case 'jamaahabsensi': renderJamaahAttendance(container); break;
           case 'absensi': renderAbsensi(container); break;
           case 'absensiqr': renderAttendanceQR(container); break;
           case 'absensisektor': renderAbsensiSektor(container); break;
@@ -1747,6 +1748,20 @@
         ${!groups.length?'<div class="bg-white rounded-2xl p-5 text-center text-xs text-slate-500">Tidak ada data yang cocok.</div>':''}`;
     }
     function openDataJamaahSector(sector){selectedDataJamaahSector=sector;navigateTo('jamaahsektor');}
+    let selectedAttendanceJamaahId = null;
+    function openJamaahAttendance(id){selectedAttendanceJamaahId=String(id);navigateTo('jamaahabsensi');}
+    function renderJamaahAttendance(container){
+      const j=state.jamaah.find(x=>String(x.id)===String(selectedAttendanceJamaahId));
+      if(!j){container.innerHTML='<div class="p-4">Data jamaah tidak ditemukan.</div>';return;}
+      const rows=attendanceRows.filter(r=>String(r.jamaah_id)===String(j.id)).sort((a,b)=>String(b.attendance_date||'').localeCompare(String(a.attendance_date||'')));
+      const counts={hadir:0,izin:0,sakit:0};
+      rows.forEach(r=>{const st=String(r.status||'').trim().toLowerCase();if(Object.prototype.hasOwnProperty.call(counts,st))counts[st]++;});
+      const fmt=d=>new Date(String(d).slice(0,10)+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+      const history=rows.map(r=>{const st=String(r.status||'').trim().toLowerCase();const cls=st==='hadir'?'text-emerald-700 bg-emerald-50':st==='izin'?'text-amber-700 bg-amber-50':st==='sakit'?'text-sky-700 bg-sky-50':'text-slate-600 bg-slate-100';const label=st==='hadir'?'Hadir':st==='izin'?'Izin':st==='sakit'?'Sakit':r.status;return '<div class="flex items-center justify-between py-3 border-b border-slate-100"><span class="text-sm">'+fmt(r.attendance_date)+'</span><b class="rounded-full px-3 py-1 text-xs '+cls+'">'+label+'</b></div>';}).join('');
+      container.innerHTML='<div class="bg-white rounded-2xl p-4 border border-blue-100 mb-4"><button onclick="navigateBack()" class="text-blue-700 text-sm font-bold mb-3"><i class="fa-solid fa-arrow-left mr-2"></i>Kembali</button><h2 class="font-extrabold text-blue-800">Riwayat Absensi</h2><p class="text-sm text-slate-600">'+j.nama+'</p><p class="text-xs text-slate-400">No. '+(j.member_no||'—')+' · '+(j.sector||'Tanpa sektor')+'</p></div>'+
+      '<div class="grid grid-cols-3 gap-2 mb-4"><div class="rounded-xl bg-emerald-50 p-3 text-center"><b class="block text-xl text-emerald-700">'+counts.hadir+'</b><span class="text-xs">Hadir</span></div><div class="rounded-xl bg-amber-50 p-3 text-center"><b class="block text-xl text-amber-700">'+counts.izin+'</b><span class="text-xs">Izin</span></div><div class="rounded-xl bg-sky-50 p-3 text-center"><b class="block text-xl text-sky-700">'+counts.sakit+'</b><span class="text-xs">Sakit</span></div></div>'+
+      '<div class="bg-white rounded-2xl border border-blue-100 p-4"><div class="font-extrabold text-sm mb-2">Riwayat per tanggal ('+rows.length+')</div>'+(history||'<p class="py-8 text-center text-sm text-slate-400">Belum ada riwayat absensi.</p>')+'</div>';
+    }
     function renderDataJamaahSektor(container){
       const items=state.jamaah.filter(j=>(j.sector||'Tanpa sektor')===selectedDataJamaahSector);
       container.innerHTML=`
