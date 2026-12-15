@@ -1962,7 +1962,7 @@
               <button type="button" onclick="resetAttendanceByRange()" class="w-full rounded-xl bg-rose-700 text-white py-3 text-xs font-extrabold"><i class="fa-solid fa-calendar-xmark mr-2"></i>Reset Absen Dari … Sampai …</button>
             </div>
           </section>
-        ` : ''};
+        ` : ''}`;
     }
     async function runAttendanceReset(fromDate,toDate){
       if(!state.isAdmin||!pinSessionToken){showToast('Hanya admin/pengurus yang dapat mereset absensi.','danger');return;}
