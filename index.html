@@ -1947,8 +1947,41 @@
         </div>
         <div class="space-y-3 mt-4">
           ${groups.map(g=>{const h=g.items.filter(j=>record[String(j.id)]==='Hadir').length;return `<button onclick="openAbsensiSector('${g.sector.replace(/'/g,"\\'")}')" class="w-full text-left bg-white rounded-2xl border border-blue-100 shadow-sm p-4 flex items-center gap-3"><span class="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-folder text-xl"></i></span><span class="flex-1 min-w-0"><strong class="block text-sm font-extrabold text-[#005BB5]">${g.sector}</strong><small class="text-slate-500">${h}/${g.items.length} jamaah hadir</small></span><span class="text-xs font-bold bg-blue-100 text-blue-700 px-3 py-2 rounded-full">${g.items.length} jamaah</span><i class="fa-solid fa-chevron-right text-blue-600"></i></button>`}).join('')}
-        </div>`;
+        </div>
+        ${state.isAdmin ? `
+          <section class="mt-5 bg-white rounded-3xl p-4 border border-rose-100 shadow-sm space-y-4">
+            <div><h3 class="font-extrabold text-sm text-rose-700"><i class="fa-solid fa-rotate-left mr-2"></i>Reset Data Absensi</h3><p class="text-[11px] text-slate-500 mt-1">Khusus admin/pengurus. Data yang direset akan dihapus permanen.</p></div>
+            <div class="border-t border-slate-100 pt-3 space-y-2">
+              <label for="resetAttendanceDate" class="block text-xs font-bold text-slate-700">Reset absen per tanggal</label>
+              <input id="resetAttendanceDate" type="date" value="${selectedAbsenDate}" class="w-full px-3 py-3 bg-blue-50 border border-blue-200 rounded-xl text-sm font-bold text-blue-900">
+              <button type="button" onclick="resetAttendanceByDate()" class="w-full rounded-xl bg-rose-600 text-white py-3 text-xs font-extrabold"><i class="fa-solid fa-trash-can mr-2"></i>Reset Absen Pertanggal</button>
+            </div>
+            <div class="border-t border-slate-100 pt-3 space-y-2">
+              <label class="block text-xs font-bold text-slate-700">Reset absen dari tanggal sampai tanggal</label>
+              <div class="grid grid-cols-2 gap-2"><input id="resetAttendanceFrom" type="date" class="min-w-0 w-full px-2 py-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900" aria-label="Tanggal awal"><input id="resetAttendanceTo" type="date" class="min-w-0 w-full px-2 py-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900" aria-label="Tanggal akhir"></div>
+              <button type="button" onclick="resetAttendanceByRange()" class="w-full rounded-xl bg-rose-700 text-white py-3 text-xs font-extrabold"><i class="fa-solid fa-calendar-xmark mr-2"></i>Reset Absen Dari … Sampai …</button>
+            </div>
+          </section>
+        ` : ''};
     }
+    async function runAttendanceReset(fromDate,toDate){
+      if(!state.isAdmin||!pinSessionToken){showToast('Hanya admin/pengurus yang dapat mereset absensi.','danger');return;}
+      if(!fromDate||!toDate){showToast('Pilih tanggal terlebih dahulu.','danger');return;}
+      if(fromDate>toDate){showToast('Tanggal awal tidak boleh melebihi tanggal akhir.','danger');return;}
+      const label=fromDate===toDate?fromDate:(fromDate+' sampai '+toDate);
+      const confirmed=await showModernConfirm('Semua catatan absensi pada '+label+' akan dihapus permanen. Data jamaah tidak ikut terhapus. Lanjutkan?','Konfirmasi Reset Absensi',true);
+      if(!confirmed)return;
+      try{
+        const result=await callJamaahAccess('attendance_mutate',{operation:'reset_range',from_date:fromDate,to_date:toDate},pinSessionToken);
+        if(!result?.ok)throw new Error('Server tidak mengonfirmasi reset absensi.');
+        await refreshAllData();
+        showToast('Reset selesai: '+(Number(result.deleted_count)||0)+' catatan absensi dihapus.');
+        if(currentRoute==='absensi')renderAbsensi(document.getElementById('mainContent'));
+        else if(currentRoute==='absensisektor')renderAbsensiSektor(document.getElementById('mainContent'));
+      }catch(error){console.error('Gagal reset absensi:',error);showToast('Gagal reset absensi: '+(error.message||'Kesalahan server'),'danger');}
+    }
+    function resetAttendanceByDate(){const date=document.getElementById('resetAttendanceDate')?.value||'';runAttendanceReset(date,date);}
+    function resetAttendanceByRange(){const from=document.getElementById('resetAttendanceFrom')?.value||'';const to=document.getElementById('resetAttendanceTo')?.value||'';runAttendanceReset(from,to);}
     function openAbsensiSector(sector){selectedAbsensiSector=sector;navigateTo('absensisektor');}
     function renderAbsensiSektor(container){
       if(!currentUser){renderAbsensi(container);return;}
