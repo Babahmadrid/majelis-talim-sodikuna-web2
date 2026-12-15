@@ -1837,7 +1837,8 @@
     async function deleteCustomDevotional(index) {
       if(!(state.isAdmin&&pinSessionToken))return;
       const item=customDevotionalCache[Number(index)];if(!item)return;
-      if(!window.confirm('Hapus bacaan tambahan "'+item.title+'"?'))return;
+      const approved=await showModernDialog({title:'Hapus bacaan?',message:'Apakah Anda yakin ingin menghapus bacaan "'+item.title+'"? Bacaan yang dihapus tidak dapat dikembalikan.',confirmText:'Ya, Hapus',cancelText:'Batal',danger:true});
+      if(!approved)return;
       try{
         const result=await callJamaahAccess('devotional_mutate',{operation:'delete',id:item.id},pinSessionToken);
         customDevotionalCache=Array.isArray(result.items)?result.items:[];
