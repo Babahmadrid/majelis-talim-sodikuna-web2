@@ -1829,9 +1829,7 @@
         <article class="bg-white rounded-3xl border border-blue-100 shadow-sm p-5 space-y-4">
           <div class="text-center"><span class="inline-flex px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">Do'a Harian</span></div>
           <p class="font-arab text-[26px] text-right text-slate-900 leading-[2.2] whitespace-pre-line" dir="rtl" lang="ar">${d.ayat||''}</p>
-          ${d.latin?`<div class="border-t border-slate-100 pt-3"><h3 class="text-xs font-extrabold text-[#0f2952] mb-2">Latin</h3><p class="text-sm text-slate-600 leading-relaxed">${d.latin}</p></div>`:''}
           ${d.artinya?`<div class="border-t border-slate-100 pt-3"><h3 class="text-xs font-extrabold text-[#0f2952] mb-2">Artinya</h3><p class="text-sm text-slate-600 leading-relaxed">"${d.artinya}"</p></div>`:''}
-          ${d.sumber?`<div class="border-t border-slate-100 pt-3 text-[11px] text-slate-400">Sumber: ${d.sumber}</div>`:''}
         </article>`;
     }
 
