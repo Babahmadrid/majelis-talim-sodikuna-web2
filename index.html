@@ -737,6 +737,7 @@
           case 'asmaul': renderAsmaulHusna(container); break;
           case 'dzikir': renderDzikirDoa(container); break;
           case 'doa-kumpulan': renderDoaKumpulan(container); break;
+          case 'doa-detail': renderDoaDetail(container); break;
           case 'jamaah': renderDataJamaah(container); break;
           case 'jamaahsektor': renderDataJamaahSektor(container); break;
           case 'jamaahabsensi': renderJamaahAttendance(container); break;
@@ -1801,22 +1802,44 @@
     }
 
     function buildDoaCards(list) {
-      return list.map((d, idx) => `
-        <div class="bg-white rounded-2xl p-4 border border-blue-100 shadow-2xs">
-          <div class="flex items-center gap-2 mb-2">
-            <span class="w-6 h-6 rounded-lg bg-blue-700 text-white text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
-            <h4 class="font-extrabold text-xs text-[#0f2952]">${d.doa}</h4>
-          </div>
-          <p class="font-arab text-2xl text-right text-slate-900 leading-loose my-2" dir="rtl" lang="ar">${d.ayat}</p>
-          <p class="text-xs text-slate-600 leading-relaxed">"${d.artinya}"</p>
-        </div>
-      `).join('');
+      return list.map((d, idx) => {
+        const doaIndex=apiCache.doa.indexOf(d);
+        return `
+          <button type="button" onclick="openDoaDetail(${doaIndex})" class="w-full text-left bg-white rounded-2xl p-4 border border-blue-100 shadow-sm flex items-center gap-3 hover:bg-blue-50 active:scale-[.99] transition">
+            <span class="w-8 h-8 rounded-xl bg-blue-700 text-white text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+            <span class="flex-1 min-w-0"><span class="block font-extrabold text-sm text-[#0f2952]">${d.doa}</span><span class="block text-[11px] text-slate-400 mt-1">Ketuk untuk membaca doa</span></span>
+            <i class="fa-solid fa-chevron-right text-blue-600 text-xs"></i>
+          </button>`;
+      }).join('');
+    }
+
+    let selectedDoaIndex = -1;
+    function openDoaDetail(index) {
+      const n=Number(index);
+      if(!Number.isInteger(n)||n<0||n>=apiCache.doa.length)return;
+      selectedDoaIndex=n;
+      navigateTo('doa-detail');
+    }
+
+    function renderDoaDetail(container) {
+      const d=apiCache.doa[selectedDoaIndex];
+      if(!d){container.innerHTML=`${subPageHeader("Kumpulan Do'a","Doa tidak ditemukan")}<p class="bg-rose-50 text-rose-700 p-4 rounded-2xl text-sm">Bacaan doa tidak ditemukan. Silakan kembali ke daftar doa.</p>`;return;}
+      container.innerHTML=`
+        ${subPageHeader(d.doa,"Bacaan do'a harian")}
+        <article class="bg-white rounded-3xl border border-blue-100 shadow-sm p-5 space-y-4">
+          <div class="text-center"><span class="inline-flex px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">Do'a Harian</span></div>
+          <p class="font-arab text-[26px] text-right text-slate-900 leading-[2.2] whitespace-pre-line" dir="rtl" lang="ar">${d.ayat||''}</p>
+          ${d.latin?`<div class="border-t border-slate-100 pt-3"><h3 class="text-xs font-extrabold text-[#0f2952] mb-2">Latin</h3><p class="text-sm text-slate-600 leading-relaxed">${d.latin}</p></div>`:''}
+          ${d.artinya?`<div class="border-t border-slate-100 pt-3"><h3 class="text-xs font-extrabold text-[#0f2952] mb-2">Artinya</h3><p class="text-sm text-slate-600 leading-relaxed">"${d.artinya}"</p></div>`:''}
+          ${d.sumber?`<div class="border-t border-slate-100 pt-3 text-[11px] text-slate-400">Sumber: ${d.sumber}</div>`:''}
+        </article>`;
     }
 
     function filterDoa(q) {
       const term = q.toLowerCase().trim();
       const filtered = apiCache.doa.filter(d => d.doa.toLowerCase().includes(term) || d.artinya.toLowerCase().includes(term));
-      document.getElementById('doaListContainer').innerHTML = buildDoaCards(filtered);
+      const list=document.getElementById('doaListContainer');
+      if(list)list.innerHTML = buildDoaCards(filtered);
     }
 
     function tapTasbih() {
