@@ -1747,9 +1747,9 @@
     let customDevotionalCache = [];
     async function loadCustomDevotionals(force=false) {
       if(customDevotionalCache.length && !force) return customDevotionalCache;
-      const {data,error}=await supabaseClient.from('app_settings').select('value').eq('id','custom_devotional_entries').maybeSingle();
-      if(error) throw error;
-      const value=data&&data.value?(typeof data.value==='string'?JSON.parse(data.value):data.value):[];
+      // Ambil melalui Edge Function service-role agar bacaan tambahan bisa dibaca jamaah meski RLS membatasi app_settings.
+      const result=await callJamaahAccess('devotional_list');
+      const value=result.items||[];
       customDevotionalCache=Array.isArray(value)?value:[];
       return customDevotionalCache;
     }
