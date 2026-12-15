@@ -2258,11 +2258,14 @@
       }
 
       try {
-        const {error}=await supabaseClient
-          .from('announcements')
-          .insert({title,body,created_by:currentUser.id});
+        const result=await callJamaahAccess('announcements_mutate',{
+          operation:'create',
+          data:{title,body}
+        },pinSessionToken);
 
-        if(error) throw error;
+        if(!result?.ok||!result.item?.id) {
+          throw new Error('Server tidak mengonfirmasi penerbitan pengumuman.');
+        }
 
         showToast('Pengumuman berhasil diterbitkan');
         try {
@@ -2287,9 +2290,16 @@
     }
     async function deletePengumuman(id) {
       if(!state.isAdmin||!(await showModernConfirm('Pengumuman ini akan dihapus. Tindakan ini tidak dapat dibatalkan.','Hapus pengumuman',true))) return;
-      const {error}=await supabaseClient.from('announcements').delete().eq('id',id);
-      if(error){showToast('Gagal menghapus: '+error.message,'danger');return;}
-      await refreshAllData(); renderPengumuman(document.getElementById('mainContent'));
+      try {
+        const result=await callJamaahAccess('announcements_mutate',{operation:'delete',id},pinSessionToken);
+        if(!result?.ok||String(result.deleted_id)!==String(id)) throw new Error('Server tidak mengonfirmasi penghapusan pengumuman.');
+        await refreshAllData();
+        renderPengumuman(document.getElementById('mainContent'));
+        showToast('Pengumuman berhasil dihapus');
+      } catch(error) {
+        console.error('Gagal menghapus pengumuman:',error);
+        showToast('Gagal menghapus: '+(error.message||'Kesalahan server'),'danger');
+      }
     }
 
     // =========================================================================
