@@ -1512,9 +1512,12 @@
     // Pemutar per ayat: Saad Al-Ghamidi -> terjemahan audio Indonesia.
     let quranSequenceAudio = null;
     let quranSequenceToken = 0;
+    let quranSequenceNextAudio = null;
     function stopQuranSequence() {
       quranSequenceToken++;
-      if (quranSequenceAudio) { quranSequenceAudio.pause(); quranSequenceAudio.src=''; quranSequenceAudio=null; }
+      [quranSequenceAudio,quranSequenceNextAudio].forEach(audio=>{if(audio){audio.pause();audio.removeAttribute('src');audio.load();}});
+      quranSequenceAudio=null;
+      quranSequenceNextAudio=null;
       const status=document.getElementById('quranPlaybackStatus'); if(status)status.textContent='Pemutaran dihentikan.';
     }
     function playQuranSurahSequence(surahNumber) { playQuranAyahSequence(surahNumber,1); }
@@ -1522,23 +1525,73 @@
       const surah=apiCache.currentSurah;
       if(!surah||Number(surah.nomor)!==Number(surahNumber)){showToast('Data surah belum siap.','danger');return;}
       const startIndex=surah.ayat.findIndex(a=>Number(a.nomorAyat)===Number(startAyah)); if(startIndex<0)return;
-      const token=++quranSequenceToken, ayat=surah.ayat.slice(startIndex); let index=0,phase='recitation';
+      const token=++quranSequenceToken, ayat=surah.ayat.slice(startIndex);
+      let index=0,phase='recitation',activeAudio=null,nextAudio=null;
       const status=document.getElementById('quranPlaybackStatus');
-      const playCurrent=()=>{
+      const audioUrl=(verse,kind)=>{
+        const verseNo=String(verse.nomorAyat).padStart(3,'0'),sid=String(surahNumber).padStart(3,'0');
+        return kind==='recitation'
+          ?'https://everyayah.com/data/Ghamadi_40kbps/'+sid+verseNo+'.mp3'
+          :'https://huggingface.co/datasets/insanalamin/quran-terjemahan-indonesia-audio-by-ayah/resolve/main/audio_m4a/'+sid+'/'+sid+verseNo+'.m4a';
+      };
+      const nextTrack=()=>{
+        if(index>=ayat.length)return null;
+        if(phase==='translation'&&!getQuranAudioPrefs().translation){index++;phase='recitation';return nextTrack();}
+        return {verse:ayat[index],kind:phase,url:audioUrl(ayat[index],phase)};
+      };
+      const prepareNext=()=>{
+        const track=nextTrack();
+        if(!track){nextAudio=null;quranSequenceNextAudio=null;return;}
+        nextAudio=new Audio();
+        nextAudio.preload='auto';
+        nextAudio.src=track.url;
+        nextAudio.load();
+        nextAudio.__track=track;
+        quranSequenceNextAudio=nextAudio;
+      };
+      const playTrack=(audio,track)=>{
         if(token!==quranSequenceToken)return;
-        if(index>=ayat.length){if(status)status.textContent='Selesai mendengarkan surah.';quranSequenceAudio=null;return;}
-        const audioPrefs=getQuranAudioPrefs();
-        if(phase==='translation'&&!audioPrefs.translation){index++;phase='recitation';playCurrent();return;}
-        const verse=String(ayat[index].nomorAyat).padStart(3,'0'), sid=String(surahNumber).padStart(3,'0');
-        const url=phase==='recitation'?'https://everyayah.com/data/Ghamadi_40kbps/'+sid+verse+'.mp3':'https://huggingface.co/datasets/insanalamin/quran-terjemahan-indonesia-audio-by-ayah/resolve/main/audio_m4a/'+sid+'/'+sid+verse+'.m4a';
-        if(status)status.textContent=(phase==='recitation'?'Murottal Saad Al-Ghamidi':'Terjemahan bahasa Indonesia')+' • Ayat '+ayat[index].nomorAyat+' dari '+surah.jumlahAyat;
-        const audio=new Audio(url);quranSequenceAudio=audio;
-        audio.onended=()=>{if(token!==quranSequenceToken)return;if(phase==='recitation'&&getQuranAudioPrefs().translation){phase='translation';playCurrent();}else{index++;phase='recitation';playCurrent();}};
-        audio.onerror=()=>{if(token!==quranSequenceToken)return;stopQuranSequence();showToast(phase==='recitation'?'Audio murottal tidak dapat dimuat.':'Audio terjemahan tidak dapat dimuat.','danger');};
-        audio.play().catch(()=>{if(token!==quranSequenceToken)return;stopQuranSequence();showToast('Browser menolak pemutaran audio. Tekan tombol putar kembali.','danger');});
-      }; playCurrent();
+        activeAudio=audio;
+        quranSequenceAudio=audio;
+        if(status)status.textContent=(track.kind==='recitation'?'Murottal Saad Al-Ghamidi':'Terjemahan bahasa Indonesia')+' • Ayat '+track.verse.nomorAyat+' dari '+surah.jumlahAyat;
+        audio.onended=()=>{
+          if(token!==quranSequenceToken)return;
+          if(track.kind==='recitation'&&getQuranAudioPrefs().translation)phase='translation';
+          else {index++;phase='recitation';}
+          const upcoming=nextAudio;
+          const upcomingTrack=upcoming&&upcoming.__track;
+          if(!upcoming||!upcomingTrack){
+            const following=nextTrack();
+            if(!following){if(status)status.textContent='Selesai mendengarkan surah.';quranSequenceAudio=null;quranSequenceNextAudio=null;return;}
+            const fallback=new Audio(following.url);
+            fallback.preload='auto';
+            prepareNext();
+            playTrack(fallback,following);
+            fallback.play().catch(()=>{if(token===quranSequenceToken){stopQuranSequence();showToast('Browser menolak pemutaran audio. Tekan tombol putar kembali.','danger');}});
+            return;
+          }
+          nextAudio=null;
+          quranSequenceNextAudio=null;
+          prepareNext();
+          playTrack(upcoming,upcomingTrack);
+          const startUpcoming=()=>{if(token!==quranSequenceToken)return;upcoming.play().catch(()=>{if(token===quranSequenceToken){stopQuranSequence();showToast('Browser menolak pemutaran audio. Tekan tombol putar kembali.','danger');}});};
+          if(upcoming.readyState>=2)startUpcoming();
+          else upcoming.addEventListener('canplay',startUpcoming,{once:true});
+        };
+        audio.onerror=()=>{
+          if(token!==quranSequenceToken)return;
+          stopQuranSequence();
+          showToast(track.kind==='recitation'?'Audio murottal tidak dapat dimuat.':'Audio terjemahan tidak dapat dimuat.','danger');
+        };
+      };
+      const first=nextTrack();
+      if(!first)return;
+      const initial=new Audio(first.url);
+      initial.preload='auto';
+      playTrack(initial,first);
+      prepareNext();
+      initial.play().catch(()=>{if(token===quranSequenceToken){stopQuranSequence();showToast('Browser menolak pemutaran audio. Tekan tombol putar kembali.','danger');}});
     }
-
     async function openSurahDetail(nomor) {
       const container = document.getElementById('mainContent');
       container.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center border border-blue-100"><i class="fa-solid fa-circle-notch fa-spin text-2xl text-blue-700"></i></div>`;
