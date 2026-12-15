@@ -1520,7 +1520,26 @@
       quranSequenceNextAudio=null;
       const status=document.getElementById('quranPlaybackStatus'); if(status)status.textContent='Pemutaran dihentikan.';
     }
-    function playQuranSurahSequence(surahNumber) { playQuranAyahSequence(surahNumber,1); }
+    function playQuranSurahSequence(surahNumber) {
+      const surah=apiCache.currentSurah;
+      if(!surah||Number(surah.nomor)!==Number(surahNumber)){showToast('Data surah belum siap.','danger');return;}
+      if(!getQuranAudioPrefs().translation){
+        stopQuranSequence();
+        const audioUrl=surah.audioFull?.['05']||Object.values(surah.audioFull||{})[0];
+        if(!audioUrl){showToast('Rekaman penuh surah belum tersedia.','danger');return;}
+        const token=quranSequenceToken;
+        const audio=new Audio(audioUrl);
+        audio.preload='auto';
+        quranSequenceAudio=audio;
+        const status=document.getElementById('quranPlaybackStatus');
+        if(status)status.textContent='Memutar rekaman asli penuh • '+surah.namaLatin;
+        audio.onended=()=>{if(token!==quranSequenceToken)return;quranSequenceAudio=null;if(status)status.textContent='Selesai mendengarkan surah.';};
+        audio.onerror=()=>{if(token!==quranSequenceToken)return;quranSequenceAudio=null;showToast('Rekaman penuh surah tidak dapat dimuat.','danger');};
+        audio.play().catch(()=>{if(token===quranSequenceToken){stopQuranSequence();showToast('Browser menolak pemutaran audio. Tekan tombol putar kembali.','danger');}});
+        return;
+      }
+      playQuranAyahSequence(surahNumber,1);
+    }
     function playQuranAyahSequence(surahNumber,startAyah) {
       const surah=apiCache.currentSurah;
       if(!surah||Number(surah.nomor)!==Number(surahNumber)){showToast('Data surah belum siap.','danger');return;}
