@@ -1961,7 +1961,7 @@
                   <input id="resetAttendanceTo" type="date" class="mt-1 min-w-0 w-full px-2 py-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900" aria-label="Tanggal akhir">
                 </label>
               </div>
-              <button type="button" onclick="resetAttendanceByRange()" class="w-full rounded-xl bg-rose-700 text-white py-3.5 text-sm font-extrabold"><i class="fa-solid fa-rotate-left mr-2"></i>Reset Absen</button>
+              <button id="resetAttendanceButton" type="button" onclick="resetAttendanceByRange()" class="w-full rounded-xl bg-rose-700 text-white py-3.5 text-sm font-extrabold transition-opacity"><i class="fa-solid fa-rotate-left mr-2"></i><span>Reset Absen</span></button>
             </div>
           </section>
         ` : ''}`;
@@ -1973,6 +1973,15 @@
       const label=fromDate===toDate?fromDate:(fromDate+' sampai '+toDate);
       const confirmed=await showModernConfirm('Semua catatan absensi pada '+label+' akan dihapus permanen. Data jamaah tidak ikut terhapus. Lanjutkan?','Konfirmasi Reset Absensi',true);
       if(!confirmed)return;
+
+      const button=document.getElementById('resetAttendanceButton');
+      const originalButtonContent=button?button.innerHTML:'<i class="fa-solid fa-rotate-left mr-2"></i><span>Reset Absen</span>';
+      if(button){
+        button.disabled=true;
+        button.setAttribute('aria-busy','true');
+        button.classList.add('opacity-80','cursor-wait');
+        button.innerHTML='<i class="fa-solid fa-gear fa-spin mr-2" aria-hidden="true"></i><span>Mereset...</span>';
+      }
       try{
         const result=await callJamaahAccess('attendance_mutate',{operation:'reset_range',from_date:fromDate,to_date:toDate},pinSessionToken);
         if(!result?.ok)throw new Error('Server tidak mengonfirmasi reset absensi.');
@@ -1980,7 +1989,17 @@
         showToast('Reset selesai: '+(Number(result.deleted_count)||0)+' catatan absensi dihapus.');
         if(currentRoute==='absensi')renderAbsensi(document.getElementById('mainContent'));
         else if(currentRoute==='absensisektor')renderAbsensiSektor(document.getElementById('mainContent'));
-      }catch(error){console.error('Gagal reset absensi:',error);showToast('Gagal reset absensi: '+(error.message||'Kesalahan server'),'danger');}
+      }catch(error){
+        console.error('Gagal reset absensi:',error);
+        showToast('Gagal reset absensi: '+(error.message||'Kesalahan server'),'danger');
+      }finally{
+        if(button&&button.isConnected){
+          button.disabled=false;
+          button.removeAttribute('aria-busy');
+          button.classList.remove('opacity-80','cursor-wait');
+          button.innerHTML=originalButtonContent;
+        }
+      }
     }
     function resetAttendanceByRange(){const from=document.getElementById('resetAttendanceFrom')?.value||'';const to=document.getElementById('resetAttendanceTo')?.value||'';runAttendanceReset(from,to);}
     function openAbsensiSector(sector){selectedAbsensiSector=sector;navigateTo('absensisektor');}
